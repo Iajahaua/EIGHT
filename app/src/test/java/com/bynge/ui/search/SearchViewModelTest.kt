@@ -288,27 +288,28 @@ class SearchViewModelTest {
         // Before 420ms debounce window elapses, online search has not started yet
         assertEquals(0, searchCalls.get())
 
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(500L, java.util.concurrent.TimeUnit.MILLISECONDS)
         val liveDeadline = System.currentTimeMillis() + 2000L
         while ((searchCalls.get() == 0 || vm.localMatches.value.none { it.title == "Stranger Things" }) &&
             System.currentTimeMillis() < liveDeadline
         ) {
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
-            kotlinx.coroutines.delay(30L)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(50L, java.util.concurrent.TimeUnit.MILLISECONDS)
+            kotlinx.coroutines.delay(20L)
         }
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
-        assertTrue(searchCalls.get() >= 1)
+        assertTrue("Expected live search call, got ${searchCalls.get()}", searchCalls.get() >= 1)
         assertFalse(vm.isResultsActive.value)
-        assertTrue(vm.localMatches.value.any { it.title == "Stranger Things" })
+        assertTrue("Expected Stranger Things in localMatches: ${vm.localMatches.value}", vm.localMatches.value.any { it.title == "Stranger Things" })
 
         vm.submitImmediateSearch("stranger")
         val deadline = System.currentTimeMillis() + 2000L
         while (searchCalls.get() < 2 && System.currentTimeMillis() < deadline) {
-            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(50L, java.util.concurrent.TimeUnit.MILLISECONDS)
             kotlinx.coroutines.delay(20L)
         }
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
 
-        assertTrue(searchCalls.get() >= 2)
+        assertTrue("Expected >= 2 search calls (live + immediate), got ${searchCalls.get()}", searchCalls.get() >= 2)
         assertTrue(vm.isResultsActive.value)
         assertEquals("stranger", vm.submittedQuery.value)
     }
