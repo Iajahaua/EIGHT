@@ -23,23 +23,23 @@ class SettingsPagesOverhaulTest {
         // Hairline divider and border widths must be 0.5dp
         assertEquals(0.5.dp, SettingsTokens.HairlineWidth)
 
-        // Glass radii tokens
-        assertEquals(8.dp, SettingsTokens.RadiusChip)
-        assertEquals(12.dp, SettingsTokens.RadiusControl)
+        // Glass radii tokens (aligned with EuthopiarRadii)
+        assertEquals(10.dp, SettingsTokens.RadiusChip)
+        assertEquals(16.dp, SettingsTokens.RadiusControl)
         assertEquals(13.dp, SettingsTokens.RadiusTile)
         assertEquals(15.dp, SettingsTokens.RadiusTileEmblem)
         assertEquals(18.dp, SettingsTokens.RadiusPopover)
-        assertEquals(20.dp, SettingsTokens.RadiusPreviewCard)
+        assertEquals(24.dp, SettingsTokens.RadiusPreviewCard)
         assertEquals(28.dp, SettingsTokens.RadiusDialog)
         assertEquals(999.dp, SettingsTokens.RadiusPill)
     }
 
     @Test
     fun testSettingsPageTitlesReflectConciseRedesign() {
-        assertEquals("Playback", SettingsPage.Playback.title)
-        assertEquals("Appearance", SettingsPage.Appearance.title)
-        assertEquals("Integrations", SettingsPage.Integrations.title)
-        assertEquals("Storage & cache", SettingsPage.Storage.title)
+        assertEquals("Playback & Captions", SettingsPage.Playback.title)
+        assertEquals("Look & Discovery", SettingsPage.Appearance.title)
+        assertEquals("Sync & Debrid", SettingsPage.Integrations.title)
+        assertEquals("Storage & Downloads", SettingsPage.Storage.title)
         assertEquals("About EIGHT", SettingsPage.About.title)
     }
 

@@ -289,7 +289,9 @@ class SearchViewModelTest {
         assertEquals(0, searchCalls.get())
 
         val liveDeadline = System.currentTimeMillis() + 2000L
-        while (searchCalls.get() == 0 && System.currentTimeMillis() < liveDeadline) {
+        while ((searchCalls.get() == 0 || vm.localMatches.value.none { it.title == "Stranger Things" }) &&
+            System.currentTimeMillis() < liveDeadline
+        ) {
             org.robolectric.shadows.ShadowLooper.idleMainLooper()
             kotlinx.coroutines.delay(30L)
         }

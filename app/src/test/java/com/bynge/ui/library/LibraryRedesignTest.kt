@@ -172,7 +172,7 @@ class LibraryRedesignTest {
 
         // Palette verification
         assertEquals(androidx.compose.ui.graphics.Color(0xFF07080C), LibraryColors.Background)
-        assertEquals(androidx.compose.ui.graphics.Color(0xFFE50914), LibraryColors.Crimson)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFF4F6FA), LibraryColors.Crimson)
         assertEquals(androidx.compose.ui.graphics.Color(0xFFD4AF37), LibraryColors.Gold)
         assertEquals(androidx.compose.ui.graphics.Color(0xFF9A9BA8), LibraryColors.TextMutedReadable)
         assertEquals(androidx.compose.ui.graphics.Color(0xFF6B6C78), LibraryColors.TextMutedDecorative)

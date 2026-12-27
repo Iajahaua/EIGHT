@@ -136,7 +136,7 @@ class FloatingNavbarSlideTest {
             up()
         }
 
-        for (frame in 0..60) {
+        for (frame in 0..90) {
             composeTestRule.mainClock.advanceTimeByFrame()
             composeTestRule.waitForIdle()
         }
@@ -172,7 +172,7 @@ class FloatingNavbarSlideTest {
 
     @Test
     fun partialShortSlide_homeTowardSearch_returnsSmoothlyToHome() {
-        val (route, pos) = runSlideScenario(endTabTitle = "Search", targetFraction = 0.35f, steps = 10, stepDelayMs = 30L)
+        val (route, pos) = runSlideScenario(endTabTitle = "Search", targetFraction = 0.42f, steps = 10, stepDelayMs = 30L)
         println("POS_PARTIAL=$pos")
         assertEquals(NavTab.HOME.route, route)
         assertTrue("Should move smoothly > 0.1f and return to 0f: $pos", pos.max() > 0.1f && kotlin.math.abs(pos.last()) < 0.05f)

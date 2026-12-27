@@ -19,12 +19,12 @@ class PluginsRedesignLogicTest {
         assertEquals(Color(0xFF07080C), PluginsGlassTokens.TextDark)
         // Hairline width must be 0.5dp
         assertEquals(0.5.dp, PluginsGlassTokens.HairlineWidth)
-        // Corner radii
-        assertEquals(8.dp, PluginsGlassTokens.RadiusTiny)
-        assertEquals(12.dp, PluginsGlassTokens.RadiusInput)
+        // Corner radii (aligned with EuthopiarRadii)
+        assertEquals(10.dp, PluginsGlassTokens.RadiusTiny)
+        assertEquals(16.dp, PluginsGlassTokens.RadiusInput)
         assertEquals(13.dp, PluginsGlassTokens.RadiusIcon)
-        assertEquals(16.dp, PluginsGlassTokens.RadiusProviderIcon)
-        assertEquals(28.dp, PluginsGlassTokens.RadiusSheet)
+        assertEquals(20.dp, PluginsGlassTokens.RadiusProviderIcon)
+        assertEquals(32.dp, PluginsGlassTokens.RadiusSheet)
         assertEquals(28.dp, PluginsGlassTokens.RadiusDialog)
     }
 

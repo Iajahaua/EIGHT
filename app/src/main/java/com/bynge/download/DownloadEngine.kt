@@ -216,7 +216,7 @@ class DownloadEngine(private val context: Context) {
         )
 
         private val HLS_URI_ATTR_REGEX = Regex("""(\bURI\s*=\s*)(["'])([^"']+)\2""")
-        private val HLS_BANDWIDTH_REGEX = Regex("""\bBANDWIDTH\s*=\s*(\d+)""", RegexOption.IGNORE_CASE)
+        private val HLS_BANDWIDTH_REGEX = Regex("""(?:^|[,:\s])BANDWIDTH\s*=\s*(\d+)""", RegexOption.IGNORE_CASE)
         private val HLS_RESOLUTION_REGEX = Regex("""\bRESOLUTION\s*=\s*(\d+)x(\d+)""", RegexOption.IGNORE_CASE)
 
         internal data class HlsVariant(
