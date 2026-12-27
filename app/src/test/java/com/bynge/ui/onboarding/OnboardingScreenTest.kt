@@ -31,11 +31,11 @@ class OnboardingScreenTest {
             }
         }
 
-        // Page 0: Continue as Guest should be displayed
-        composeTestRule.onNodeWithText("Continue as Guest").assertIsDisplayed()
+        // Page 0: Get Started should be displayed
+        composeTestRule.onNodeWithText("Get Started").assertIsDisplayed()
 
-        // Click Continue as Guest to go to Page 1
-        composeTestRule.onNodeWithText("Continue as Guest").performClick()
+        // Click Get Started to go to Page 1
+        composeTestRule.onNodeWithText("Get Started").performClick()
         composeTestRule.waitForIdle()
 
         // Page 1: Check Back and Continue
@@ -53,8 +53,8 @@ class OnboardingScreenTest {
         continueNode.performClick()
         composeTestRule.waitForIdle()
 
-        // Page 2: Check Enter Euthopiar
-        val enterNode = composeTestRule.onNodeWithText("Enter Euthopiar")
+        // Page 2: Check Enter EIGHT
+        val enterNode = composeTestRule.onNodeWithText("Enter EIGHT")
         enterNode.assertIsDisplayed()
     }
 }

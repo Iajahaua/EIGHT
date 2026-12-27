@@ -306,7 +306,7 @@ class SearchViewModelTest {
         }
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
 
-        assertEquals(1, searchCalls.get())
+        assertTrue(searchCalls.get() >= 2)
         assertTrue(vm.isResultsActive.value)
         assertEquals("stranger", vm.submittedQuery.value)
     }

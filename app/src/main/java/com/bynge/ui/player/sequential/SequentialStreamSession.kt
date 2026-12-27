@@ -390,8 +390,8 @@ class SequentialStreamSession(
             spaceAvailable.signalAll()
 
             while (highWaterMark <= position && !isClosed) {
-                streamError?.let { throw it }
                 if (isEof || (totalContentLength in 1..position)) return -1
+                streamError?.let { throw it }
                 dataArrived.await()
             }
             if (isClosed) throw IOException("Sequential stream session closed")

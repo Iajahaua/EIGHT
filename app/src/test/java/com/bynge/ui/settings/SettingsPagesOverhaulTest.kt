@@ -17,8 +17,8 @@ class SettingsPagesOverhaulTest {
         assertEquals(Color(0xFF09090D), SettingsTokens.LcdBackground)
         assertEquals(Color(0xFF000000), SettingsTokens.AmoledBackground)
 
-        // TextDark for white pills must be #0B0B0F
-        assertEquals(Color(0xFF0B0B0F), SettingsTokens.TextDark)
+        // TextDark for white pills must be #07080C (EIGHT Obsidian Ink)
+        assertEquals(Color(0xFF07080C), SettingsTokens.TextDark)
 
         // Hairline divider and border widths must be 0.5dp
         assertEquals(0.5.dp, SettingsTokens.HairlineWidth)
@@ -40,7 +40,7 @@ class SettingsPagesOverhaulTest {
         assertEquals("Appearance", SettingsPage.Appearance.title)
         assertEquals("Integrations", SettingsPage.Integrations.title)
         assertEquals("Storage & cache", SettingsPage.Storage.title)
-        assertEquals("About Euthopiar", SettingsPage.About.title)
+        assertEquals("About EIGHT", SettingsPage.About.title)
     }
 
     @Test
@@ -83,7 +83,7 @@ class SettingsPagesOverhaulTest {
         assertEquals(24.dp, com.bynge.ui.theme.EuthopiarGlassTokens.BlurRadius)
         assertEquals(0.5.dp, com.bynge.ui.theme.EuthopiarGlassTokens.HairlineWidth)
         assertEquals(0.65f, com.bynge.ui.theme.EuthopiarGlassTokens.ScrimAlpha, 0.001f)
-        assertEquals(Color(0xFF0F1219), com.bynge.ui.theme.EuthopiarGlassTokens.BaseDark)
-        assertEquals(Color(0xFF0B0B0F), com.bynge.ui.theme.EuthopiarGlassTokens.TextDark)
+        assertEquals(Color(0xFF0E1117), com.bynge.ui.theme.EuthopiarGlassTokens.BaseDark)
+        assertEquals(Color(0xFF07080C), com.bynge.ui.theme.EuthopiarGlassTokens.TextDark)
     }
 }

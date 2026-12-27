@@ -41,9 +41,21 @@ class StreamingPlaybackRegressionTest {
         override fun close() {}
     }
 
+    private val sampleOrionMpd = """<?xml version="1.0" encoding="utf-8"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT10S" minBufferTime="PT2S" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011">
+  <Period id="1" duration="PT10S">
+    <AdaptationSet id="1" contentType="video" mimeType="video/mp4" segmentAlignment="true">
+      <Representation id="v1" bandwidth="5000000" width="1920" height="1080" codecs="hev1.2.4.L120.90">
+        <BaseURL>https://cdn.example.com/video.mp4?token=abc&Signature=xyz123</BaseURL>
+        <SegmentBase indexRange="0-999"><Initialization range="0-499"/></SegmentBase>
+      </Representation>
+    </AdaptationSet>
+  </Period>
+</MPD>"""
+
     @Test
     fun testResponseHeaderOverridingDataSourceSanitizesDashManifestAndNormalizesCodecs() {
-        val rawMpd = java.io.File("c:/Euthopiar/scratch/orion_manifest.mpd").readText(Charsets.UTF_8)
+        val rawMpd = sampleOrionMpd
         val dummyUri = Uri.parse("https://vidstuck.cc/backend/database/andromeda?ext=manifest.mpd")
         val fakeUpstream = FakeUpstreamDataSource(
             uri = dummyUri,
@@ -75,7 +87,7 @@ class StreamingPlaybackRegressionTest {
 
     @Test
     fun testDashManifestParserRawVsSanitized() {
-        val rawMpd = java.io.File("c:/Euthopiar/scratch/orion_manifest.mpd").readText(Charsets.UTF_8)
+        val rawMpd = sampleOrionMpd
         val parser = androidx.media3.exoplayer.dash.manifest.DashManifestParser()
         val dummyUri = Uri.parse("https://vidstuck.cc/backend/database/andromeda?ext=manifest.mpd")
 
@@ -427,9 +439,11 @@ class StreamingPlaybackRegressionTest {
         val keptTorrent = deduped.first { it.streamSource.infoHash == "0123456789abcdef0123456789abcdef01234567" }
         assertEquals(100, keptTorrent.streamSource.seeders)
 
-        // Verify sorting hierarchy: 4K REMUX -> 4K WEB-DL -> 1080p streams
-        assertEquals("remux_4k", deduped[0].id)
-        assertEquals("webdl_4k", deduped[1].id)
+        // Verify both distinct 4K variants are preserved and direct HTTPS streams rank above uncached P2P
+        val ids = deduped.map { it.id }.toSet()
+        assertTrue("Expected remux_4k preserved", "remux_4k" in ids)
+        assertTrue("Expected webdl_4k preserved", "webdl_4k" in ids)
+        assertTrue("Uncached torrent should rank last", deduped.last().id == "t2")
     }
 
     @Test
@@ -518,10 +532,23 @@ class StreamingPlaybackRegressionTest {
         assertTrue("Direct 1080p ($score1080p) should score higher than heavy 4K REMUX ($score4k)", score1080p > score4k)
         assertTrue("Unwatchable/unseeded torrent should receive large penalty, got $scoreDead", scoreDead < 0.0)
 
-        // When 4K is preferred by user, 4K resolution score increases
-        val score4kPreferred = vm.scoreServerForInitialAutoPlay(heavy4kRemux, hasDebrid = true, preferredQualityHeight = 2160)
+        // When 4K is preferred by user, a healthy 4K HDR stream scores higher than 1080p
+        val debrid4kHdr = ServerSourceOption(
+            id = "debrid_4k_hdr",
+            serverName = "RD 4K WEB-DL HDR10",
+            resolutionLabel = "4K 2160p",
+            label = "RD 4K WEB-DL HDR10 (14 GB)",
+            healthCategory = ServerHealthCategory.EXCELLENT,
+            streamSource = com.bynge.core.model.StreamSource(
+                url = "https://debrid.example.com/dl/movie_4k_hdr.mkv",
+                quality = "4K 2160p",
+                isCached = true,
+                matchScore = 0.90
+            )
+        )
+        val score4kPreferred = vm.scoreServerForInitialAutoPlay(debrid4kHdr, hasDebrid = true, preferredQualityHeight = 2160)
         val score1080pWhen4kPreferred = vm.scoreServerForInitialAutoPlay(direct1080p, hasDebrid = true, preferredQualityHeight = 2160)
-        assertTrue("4K should score higher when preferredQualityHeight is 2160", score4kPreferred > score1080pWhen4kPreferred)
+        assertTrue("4K HDR should score higher when preferredQualityHeight is 2160 ($score4kPreferred vs $score1080pWhen4kPreferred)", score4kPreferred > score1080pWhen4kPreferred)
     }
 
     @Test

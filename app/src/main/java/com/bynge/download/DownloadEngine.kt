@@ -307,7 +307,7 @@ class DownloadEngine(private val context: Context) {
             fun is480(v: HlsVariant): Boolean {
                 val w = v.width ?: 0
                 val h = v.height ?: 0
-                return (h in 440..679 && w < 1200) || (w in 800..1199 && h < 680)
+                return (h in 440..540 && w < 1200) || (w in 800..960 && h < 540)
             }
 
             val selected = when {

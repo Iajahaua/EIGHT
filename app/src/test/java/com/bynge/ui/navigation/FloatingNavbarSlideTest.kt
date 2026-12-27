@@ -101,11 +101,25 @@ class FloatingNavbarSlideTest {
         }
 
         composeTestRule.waitForIdle()
-        val startBounds = composeTestRule.onNodeWithContentDescription(startTabTitle, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val endBounds = composeTestRule.onNodeWithContentDescription(endTabTitle, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val startNode = try {
+            composeTestRule.onNodeWithContentDescription(startTabTitle, useUnmergedTree = true).also {
+                it.fetchSemanticsNode()
+            }
+        } catch (_: AssertionError) {
+            composeTestRule.onNodeWithText(startTabTitle, useUnmergedTree = true)
+        }
+        val endNode = try {
+            composeTestRule.onNodeWithContentDescription(endTabTitle, useUnmergedTree = true).also {
+                it.fetchSemanticsNode()
+            }
+        } catch (_: AssertionError) {
+            composeTestRule.onNodeWithText(endTabTitle, useUnmergedTree = true)
+        }
+        val startBounds = startNode.fetchSemanticsNode().boundsInRoot
+        val endBounds = endNode.fetchSemanticsNode().boundsInRoot
 
         composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.onNodeWithContentDescription(startTabTitle, useUnmergedTree = true).performTouchInput {
+        startNode.performTouchInput {
             val start = Offset(startBounds.width * 0.5f, startBounds.height * 0.5f)
             val fullEndX = endBounds.center.x - startBounds.left
             val endX = start.x + (fullEndX - start.x) * targetFraction

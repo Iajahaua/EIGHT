@@ -81,7 +81,7 @@ class LiquidAndAppleHazeTokensTest {
         assertTrue(EuthopiarMotionTokens.SpringNavbarExit.dampingRatio >= 0.9f)
         assertTrue(EuthopiarMotionTokens.SpringNavbarEnter.stiffness > EuthopiarMotionTokens.SpringNavbarExit.stiffness)
         assertTrue(EuthopiarMotionTokens.SpringNavbarLiquidSlide.stiffness < EuthopiarMotionTokens.SpringSpatial.stiffness)
-        assertEquals(Color(0xFF0F1219), EuthopiarGlassTokens.BaseDark)
+        assertEquals(Color(0xFF0E1117), EuthopiarGlassTokens.BaseDark)
     }
 
     @Test

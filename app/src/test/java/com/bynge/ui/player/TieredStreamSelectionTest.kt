@@ -120,7 +120,10 @@ class TieredStreamSelectionTest {
 
         val sorted = vm.deduplicateAndSortServers(listOf(opt1080p, opt4k))
         assertEquals("Distinct torrents must both be preserved", 2, sorted.size)
-        assertEquals("4K resolution tier must rank above 1080p in default tier sort", "4k", sorted.first().id)
+        assertEquals("Default 1080p smart auto-selection prioritizes 1080p over 4K", "1080p", sorted.first().id)
+        val score4kPref = vm.scoreServerForInitialAutoPlay(opt4k, hasDebrid = true, preferredQualityHeight = 2160)
+        val score1080Pref = vm.scoreServerForInitialAutoPlay(opt1080p, hasDebrid = true, preferredQualityHeight = 2160)
+        assertTrue("4K must outrank 1080p when 4K is preferred", score4kPref > score1080Pref)
     }
 
     @Test

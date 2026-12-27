@@ -11,12 +11,12 @@ class PluginsRedesignLogicTest {
 
     @Test
     fun testPluginsGlassTokensIntegrity() {
-        // Base dark background must be #0B0B0F
-        assertEquals(Color(0xFF0B0B0F), PluginsGlassTokens.BaseDarkBackground)
+        // Base dark background must be #07080C (EIGHT Obsidian)
+        assertEquals(Color(0xFF07080C), PluginsGlassTokens.BaseDarkBackground)
         // Amoled must be pure #000000
         assertEquals(Color(0xFF000000), PluginsGlassTokens.AmoledBackground)
-        // Text dark label on white must be #0B0B0F
-        assertEquals(Color(0xFF0B0B0F), PluginsGlassTokens.TextDark)
+        // Text dark label on white must be #07080C
+        assertEquals(Color(0xFF07080C), PluginsGlassTokens.TextDark)
         // Hairline width must be 0.5dp
         assertEquals(0.5.dp, PluginsGlassTokens.HairlineWidth)
         // Corner radii

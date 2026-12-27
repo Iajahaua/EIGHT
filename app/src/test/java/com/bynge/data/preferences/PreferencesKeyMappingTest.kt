@@ -250,23 +250,19 @@ class PreferencesKeyMappingTest {
         assertEquals(testTimestamp, updatedTimestamp)
 
         // Verify DonationConfig
-        assertEquals("https://buymeacoffee.com/TheARCreactorGUY", com.bynge.data.common.DonationConfig.BUY_ME_A_COFFEE_URL)
+        assertEquals("", com.bynge.data.common.DonationConfig.BUY_ME_A_COFFEE_URL)
         assertEquals(24L * 60L * 60L * 1000L, com.bynge.data.common.DonationConfig.COOLDOWN_MS)
     }
 
     @Test
     fun testSupportEuthopiarSettingsSearchIndexing() {
         val entries = com.bynge.ui.settings.search.getAllSettingsSearchEntries()
-        val supportEntry = entries.firstOrNull { it.id == "support_euthopiar" }
-        assertNotNull("support_euthopiar search entry must be present", supportEntry)
-        assertEquals("Support Euthopiar", supportEntry!!.title)
-        assertEquals(com.bynge.ui.settings.models.SettingsCategory.About, supportEntry.category)
-        assertEquals(com.bynge.ui.settings.models.SettingsPage.About, supportEntry.page)
-
-        val requiredKeywords = listOf("donate", "coffee", "support", "sponsor", "contribution", "tip")
-        for (kw in requiredKeywords) {
-            assertTrue("Keywords must include '$kw'", supportEntry.keywords.contains(kw))
-        }
+        val aboutEntry = entries.firstOrNull { it.id == "about_bynge" }
+        assertNotNull("about_bynge search entry must be present", aboutEntry)
+        assertEquals("About EIGHT", aboutEntry!!.title)
+        assertEquals(com.bynge.ui.settings.models.SettingsCategory.About, aboutEntry.category)
+        assertEquals(com.bynge.ui.settings.models.SettingsPage.About, aboutEntry.page)
+        assertTrue("Keywords must include 'eight'", aboutEntry.keywords.contains("eight"))
     }
 
     @Test
