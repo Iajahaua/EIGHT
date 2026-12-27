@@ -232,7 +232,7 @@ pub fn parse_releases_atom(raw_xml: &str, repo_slug: &str, current_version: &str
             .map(|s| s.trim().to_string())
             .unwrap_or_default();
         let content_raw = extract_tag_text(entry, "content").unwrap_or("");
-        let cleaned_notes = strip_html_tags(&xml_unescape(content_raw));
+        let cleaned_notes = xml_unescape(&strip_html_tags(&xml_unescape(content_raw)));
         let changelog = if cleaned_notes.is_empty() {
             "Performance improvements, stability enhancements, and security updates.".to_string()
         } else {

@@ -836,7 +836,8 @@ class MediaSyncManager private constructor(
         profileId: String,
         traktGen: Long
     ): SubSyncOutcome {
-        val (activeToken, result) = withTraktTokenRetry(token) { t -> traktClient.getWatchlist(t) }
+        val (initialToken, result) = withTraktTokenRetry(token) { t -> traktClient.getWatchlist(t) }
+        var activeToken = initialToken
         if (result.isFailure) {
             val msg = result.exceptionOrNull()?.message ?: "Failed to fetch Trakt watchlist"
             Log.w(TAG, msg)
