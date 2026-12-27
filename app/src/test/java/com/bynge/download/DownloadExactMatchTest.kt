@@ -186,12 +186,12 @@ class DownloadExactMatchTest {
     @Test
     fun testSelectHlsVariantUrlParsesExactDimensions() {
         val variants = listOf(
-            DownloadEngine.HlsVariant("https://cdn/4k.m3u8", 12_000_000L, 3840, 2160),
-            DownloadEngine.HlsVariant("https://cdn/1080_wide.m3u8", 5_000_000L, 1920, 800),
-            DownloadEngine.HlsVariant("https://cdn/800x600.m3u8", 1_500_000L, 800, 600),
-            DownloadEngine.HlsVariant("https://cdn/720_wide.m3u8", 2_500_000L, 1280, 534),
-            DownloadEngine.HlsVariant("https://cdn/534x300.m3u8", 600_000L, 534, 300),
-            DownloadEngine.HlsVariant("https://cdn/480.m3u8", 1_000_000L, 854, 480)
+            DownloadEngine.Companion.HlsVariant("https://cdn/4k.m3u8", 12_000_000L, 3840, 2160),
+            DownloadEngine.Companion.HlsVariant("https://cdn/1080_wide.m3u8", 5_000_000L, 1920, 800),
+            DownloadEngine.Companion.HlsVariant("https://cdn/800x600.m3u8", 1_500_000L, 800, 600),
+            DownloadEngine.Companion.HlsVariant("https://cdn/720_wide.m3u8", 2_500_000L, 1280, 534),
+            DownloadEngine.Companion.HlsVariant("https://cdn/534x300.m3u8", 600_000L, 534, 300),
+            DownloadEngine.Companion.HlsVariant("https://cdn/480.m3u8", 1_000_000L, 854, 480)
         )
 
         assertEquals(
@@ -210,8 +210,8 @@ class DownloadExactMatchTest {
         // Ensure 800x600 is never misclassified as 1080p and 534x300 is never misclassified as 720p,
         // even if they advertise higher bandwidth than genuine CinemaScope 1080p/720p streams.
         val mislabeledBandwidth1080 = listOf(
-            DownloadEngine.HlsVariant("https://cdn/800x600_hi.m3u8", 9_000_000L, 800, 600),
-            DownloadEngine.HlsVariant("https://cdn/1920x800_real.m3u8", 4_500_000L, 1920, 800)
+            DownloadEngine.Companion.HlsVariant("https://cdn/800x600_hi.m3u8", 9_000_000L, 800, 600),
+            DownloadEngine.Companion.HlsVariant("https://cdn/1920x800_real.m3u8", 4_500_000L, 1920, 800)
         )
         assertEquals(
             "https://cdn/1920x800_real.m3u8",
@@ -219,8 +219,8 @@ class DownloadExactMatchTest {
         )
 
         val mislabeledBandwidth720 = listOf(
-            DownloadEngine.HlsVariant("https://cdn/534x300_hi.m3u8", 9_000_000L, 534, 300),
-            DownloadEngine.HlsVariant("https://cdn/1280x534_real.m3u8", 2_000_000L, 1280, 534)
+            DownloadEngine.Companion.HlsVariant("https://cdn/534x300_hi.m3u8", 9_000_000L, 534, 300),
+            DownloadEngine.Companion.HlsVariant("https://cdn/1280x534_real.m3u8", 2_000_000L, 1280, 534)
         )
         assertEquals(
             "https://cdn/1280x534_real.m3u8",
