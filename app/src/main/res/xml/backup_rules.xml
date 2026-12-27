@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="bynge_session.xml" />
+    <exclude domain="sharedpref" path="bynge_settings.xml" />
+    <exclude domain="sharedpref" path="euthopiar_profiles.xml" />
+    <exclude domain="sharedpref" path="tv_companion_prefs.xml" />
+    <exclude domain="sharedpref" path="simkl_auth_prefs.xml" />
+    <exclude domain="sharedpref" path="trakt_auth_prefs.xml" />
+    <exclude domain="file" path="datastore/bynge_settings.preferences_pb" />
+</full-backup-content>

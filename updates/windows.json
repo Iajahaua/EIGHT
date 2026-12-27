@@ -1,0 +1,35 @@
+{
+  "platform": "windows",
+  "tagName": "win-v2.0.0",
+  "versionName": "2.0.0",
+  "releaseTitle": "EIGHT Windows v2.0.0 — Desktop Cinema Edition",
+  "publishedAt": "2026-12-27T00:00:00Z",
+  "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/win-v2.0.0/EIGHT-Setup-win-v2.0.0-x64.exe",
+  "sizeBytes": 0,
+  "sha256": "",
+  "isPrerelease": false,
+  "summary": "Major v2.0 desktop release with EIGHT Monochrome Blade UI, dedicated desktop player controls, API-free instant updates, Backup v4 sync, and QuickJS/libmpv fixes.",
+  "changes": {
+    "added": [
+      "Unified 52px top navigation bar with keyboard shortcuts (Ctrl+1..5, Ctrl+K) and hero overlay",
+      "Desktop-native player HUD with floating glass capsule, SeekPreviewCard, StatsOsd (Shift+S), PiP, and horizontal Episodes drawer",
+      "API-free public updater with SHA-256 checksum verification and structured changelog modal",
+      "Cross-addon plugin search, Remind Me & Upcoming release tracker, and 8 colored Library folders"
+    ],
+    "improved": [
+      "Details screen redesigned with underline tabs, sticky TV season sidebar, and dynamic real IMAX Edition button",
+      "Faster bundle startup with Vite code-splitting and stripped JS code from plugins list IPC",
+      "Backup v4 (.eight) restore confirmation dialog showing profile, saved, history, and preference counts"
+    ],
+    "fixed": [
+      "Removed fake IMAX 1.90:1 aspect ratio crop/stretch options from player controls and sheets",
+      "Fixed subtitle-off persistence race, Debrid/P2P manual source switching, and .mpd download blocking",
+      "Fixed non-ASCII search year slicing, missing playlist/reminder backup sync, and current-PIN validation prompt"
+    ],
+    "security": [
+      "Mandatory SHA-256 verification and strict HTTPS host allowlist for downloaded installers",
+      "DNS rebinding protection inside DoH resolver, strict CSP, and proxy token authentication",
+      "Automatic secret, cookie, bearer token, and PIN-hash stripping across backups"
+    ]
+  }
+}

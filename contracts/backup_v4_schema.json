@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eight.app/schemas/backup-v4.json",
+  "title": "EIGHT Cross-Platform Backup v4",
+  "description": "Shared backup schema for EIGHT Android (com.eight.app) and EIGHT Windows Desktop (com.eight.desktop). Importers MUST also accept legacy app='Euthopiar'|'BYNGE' and schemaVersion/version 1-3.",
+  "type": "object",
+  "required": ["app", "schemaVersion", "exportedAt"],
+  "properties": {
+    "app": {
+      "type": "string",
+      "enum": ["EIGHT", "Euthopiar", "BYNGE"]
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "exportedAt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "deviceModel": {
+      "type": "string"
+    },
+    "appVersion": {
+      "type": "string"
+    },
+    "activeProfileId": {
+      "type": "string"
+    },
+    "profiles": {
+      "type": "array",
+      "description": "All profiles exported WITHOUT pin, pinHash, tokens, or secrets.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "profileType", "avatarId"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "profileType": { "type": "string", "enum": ["ADMIN", "STANDARD", "KIDS", "GUEST"] },
+          "avatarId": { "type": "string" },
+          "createdAtMs": { "type": "integer" }
+        }
+      }
+    },
+    "preferences": {
+      "type": "object",
+      "description": "Typed JSON preferences stripped of all tokens, secrets, API keys, passwords, cookies, bearer values, and PIN hashes."
+    },
+    "savedContent": {
+      "type": "array",
+      "description": "Per-profile watchlist entries across all profiles."
+    },
+    "playbackHistory": {
+      "type": "array",
+      "description": "Full playback history entries (no LIMIT 40 cap)."
+    },
+    "playlists": {
+      "type": "array",
+      "description": "Per-profile playlists including colorToken, updatedAtMs, and ordered items."
+    },
+    "reminders": {
+      "type": "array",
+      "description": "Per-profile Remind Me entries with releaseDateIso and nextEpisodeLabel."
+    },
+    "searchHistory": {
+      "type": "array",
+      "description": "Per-profile recent search queries."
+    },
+    "addons": {
+      "type": "array"
+    },
+    "repositories": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

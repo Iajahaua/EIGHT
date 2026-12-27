@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": 1,
+  "brand": "EIGHT",
+  "designSystem": "EIGHT Monochrome Blade",
+  "themes": {
+    "obsidian": {
+      "isDefault": true,
+      "colors": {
+        "bgCanvas": "#07080C",
+        "bgSurface1": "#0E1117",
+        "bgSurface2": "#161A24",
+        "bgSurface3": "#1F2432",
+        "borderHairline": "rgba(255,255,255,0.08)",
+        "borderFocus": "rgba(244,246,250,0.45)",
+        "accentPrimary": "#F4F6FA",
+        "accentInk": "#07080C",
+        "textPrimary": "#EDF0F5",
+        "textSecondary": "#9CA3B2",
+        "textMuted": "#666E80",
+        "semanticReady": "#22C55E",
+        "semanticWarn": "#EAB308",
+        "semanticDanger": "#EF4444",
+        "scrimHero": {
+          "type": "linear",
+          "baseColor": "#07080C",
+          "stops": [
+            { "offset": 0.0, "alpha": 0.0 },
+            { "offset": 0.72, "alpha": 0.72 },
+            { "offset": 1.0, "alpha": 1.0 }
+          ]
+        }
+      }
+    },
+    "amoled": {
+      "isDefault": false,
+      "colors": {
+        "bgCanvas": "#000000",
+        "bgSurface1": "#0A0B0E",
+        "bgSurface2": "#12141A",
+        "bgSurface3": "#1A1D26",
+        "borderHairline": "rgba(255,255,255,0.10)",
+        "borderFocus": "rgba(244,246,250,0.55)",
+        "accentPrimary": "#FFFFFF",
+        "accentInk": "#000000",
+        "textPrimary": "#F2F4F8",
+        "textSecondary": "#9EA6B6",
+        "textMuted": "#6E7789",
+        "semanticReady": "#22C55E",
+        "semanticWarn": "#EAB308",
+        "semanticDanger": "#EF4444",
+        "scrimHero": {
+          "type": "linear",
+          "baseColor": "#000000",
+          "stops": [
+            { "offset": 0.0, "alpha": 0.0 },
+            { "offset": 0.72, "alpha": 0.72 },
+            { "offset": 1.0, "alpha": 1.0 }
+          ]
+        }
+      }
+    }
+  },
+  "optionalSecondaryAccents": {
+    "enabledByDefault": false,
+    "defaultId": "monochrome",
+    "options": [
+      { "id": "monochrome", "label": "Silver / White", "hex": "#F4F6FA" },
+      { "id": "blue", "label": "Blue", "hex": "#3B82F6" },
+      { "id": "emerald", "label": "Emerald", "hex": "#10B981" },
+      { "id": "gold", "label": "Gold", "hex": "#E0B451" }
+    ]
+  },
+  "playlistFolderColors": [
+    { "id": "slate", "label": "Slate", "hex": "#94A3B8", "chipBackgroundAlpha": 0.12 },
+    { "id": "indigo", "label": "Indigo", "hex": "#818CF8", "chipBackgroundAlpha": 0.12 },
+    { "id": "violet", "label": "Violet", "hex": "#A78BFA", "chipBackgroundAlpha": 0.12 },
+    { "id": "rose", "label": "Rose", "hex": "#FB7185", "chipBackgroundAlpha": 0.12 },
+    { "id": "amber", "label": "Amber", "hex": "#FBBF24", "chipBackgroundAlpha": 0.12 },
+    { "id": "emerald", "label": "Emerald", "hex": "#34D399", "chipBackgroundAlpha": 0.12 },
+    { "id": "sky", "label": "Sky", "hex": "#38BDF8", "chipBackgroundAlpha": 0.12 },
+    { "id": "teal", "label": "Teal", "hex": "#2DD4BF", "chipBackgroundAlpha": 0.12 }
+  ],
+  "glass": {
+    "blurPx": 18,
+    "lowEndFallbackSurface": "rgba(14,17,23,0.92)",
+    "allowedTargets": [
+      "android_floating_bottom_pill",
+      "windows_scrolled_top_bar",
+      "player_bottom_capsule",
+      "player_drawers",
+      "modal_scrim_overlays"
+    ],
+    "forbiddenTargets": [
+      "body_text_containers",
+      "poster_metadata_rows",
+      "settings_bento_forms",
+      "library_tiles",
+      "primary_cta_buttons"
+    ]
+  },
+  "typography": {
+    "desktopAssetFormat": "woff2",
+    "families": {
+      "display": {
+        "name": "Poppins",
+        "weights": [600, 700, 800],
+        "letterSpacingEm": -0.02,
+        "usage": "Display, headings, CTAs"
+      },
+      "body": {
+        "name": "Inter",
+        "weights": [400, 500],
+        "lineHeight": 1.5,
+        "usage": "Body, UI, synopses"
+      },
+      "mono": {
+        "name": "JetBrains Mono",
+        "fontVariantNumeric": "tabular-nums",
+        "usage": "Clocks, episode codes, ratings, bitrates, quality pills"
+      }
+    },
+    "scale": {
+      "heroDesktopPx": { "min": 36, "max": 48 },
+      "heroMobilePx": { "min": 26, "max": 30 },
+      "sectionPx": { "min": 18, "max": 20 },
+      "cardTitlePx": { "min": 13, "max": 14 },
+      "bodyPx": 14,
+      "microBadgePx": 10,
+      "microBadgeTransform": "uppercase",
+      "microBadgeLetterSpacingEm": 0.06
+    }
+  },
+  "radii": {
+    "posterPx": 12,
+    "tileFolderEpisodePx": 16,
+    "modalDrawerPx": 20,
+    "pillChipPx": 9999
+  },
+  "spacing": {
+    "gridStepPx": 4,
+    "sectionGridPx": 8,
+    "hairlinePx": 1,
+    "hairlineDp": 0.5,
+    "windowsContentMaxWidthPx": 1440,
+    "windowsContentPaddingXPx": 32,
+    "windowsMinViewportPx": { "width": 960, "height": 620 }
+  },
+  "touchTargets": {
+    "androidMinDp": 48,
+    "windowsMinPx": 36
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/libs/*.dll
+src-tauri/libs/*.7z
+src-tauri/gen/
+release_out/
+*.jks
+*.keystore
+*.p12
+*.pfx
+.env*

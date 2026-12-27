@@ -1,0 +1,35 @@
+{
+  "platform": "android",
+  "tagName": "v2.0.0",
+  "versionName": "2.0.0",
+  "releaseTitle": "EIGHT v2.0.0 — Obsidian Monochrome Redesign",
+  "publishedAt": "2026-12-27T00:00:00Z",
+  "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/v2.0.0/EIGHT-v2.0.0.apk",
+  "sizeBytes": 0,
+  "sha256": "",
+  "isPrerelease": false,
+  "summary": "A ground-up redesign introducing the EIGHT brand, instant API-free updates, true IMAX editions, reminders, and major reliability and security upgrades.",
+  "changes": {
+    "added": [
+      "EIGHT Obsidian Monochrome theme with Optical White (#F4F6FA) accents and optional AMOLED mode",
+      "API-free update checker powered by public CDN manifests and Atom feed (no token or API limit)",
+      "Real Remind Me & Upcoming release tracking backed by live TMDB air dates (Room v9)",
+      "Cross-platform Backup v4 (.eight) with legacy .bynge / v1–v3 import compatibility"
+    ],
+    "improved": [
+      "4-tab expanding monochrome pill dock and unified Library layout with colored playlist folders",
+      "Professional in-app update dialog displaying categorized release notes, version diff, and file size",
+      "Faster, stricter stream matching with real IMAX / IMAX Enhanced / Open Matte edition selection"
+    ],
+    "fixed": [
+      "Removed artificial aspect cropping/stretching on IMAX playback",
+      "Fixed FetchBridge shorthand TMDB URLs and dangling query parameters",
+      "Fixed playlist item removal so removing one episode never removes the whole series"
+    ],
+    "security": [
+      "Env-only release signing with rotated keystore policy",
+      "Automatic stripping of API keys, OAuth tokens, cookies, and PIN hashes from backups",
+      "Hardened plugin SSRF guards, download path validation, and TV Companion security"
+    ]
+  }
+}

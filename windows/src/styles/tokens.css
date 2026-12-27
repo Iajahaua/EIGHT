@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@import "./fonts.css";
+
+:root {
+  /* Typography (local/system fallbacks only; zero external CDN fonts per CSP) */
+  --font-display: 'Poppins', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Sans', 'Inter', monospace;
+  --font-tech: var(--font-mono);
+
+  /* EIGHT Monochrome Blade — Obsidian (Default) */
+  --bg-canvas: #07080C;
+  --bg-surface-1: #0E1117;
+  --bg-surface-2: #161A24;
+  --bg-surface-3: #1F2432;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-focus: rgba(244, 246, 250, 0.45);
+  --accent-primary: #F4F6FA;
+  --accent-ink: #07080C;
+  --text-primary: #EDF0F5;
+  --text-secondary: #9CA3B2;
+  --text-muted: #666E80;
+  --semantic-ready: #22C55E;
+  --semantic-warn: #EAB308;
+  --semantic-danger: #EF4444;
+  --scrim-hero: linear-gradient(
+    to bottom,
+    rgba(7, 8, 12, 0) 0%,
+    rgba(7, 8, 12, 0.72) 72%,
+    rgba(7, 8, 12, 1) 100%
+  );
+
+  /* Optional secondary accents (off by default; monochrome default) */
+  --accent-monochrome: #F4F6FA;
+  --accent-blue: #3B82F6;
+  --accent-emerald: #10B981;
+  --accent-gold: #E0B451;
+
+  /* 8 Muted Playlist Folder Tints (glyph + 12% chip background) */
+  --folder-slate: #94A3B8;
+  --folder-slate-bg: rgba(148, 163, 184, 0.12);
+  --folder-indigo: #818CF8;
+  --folder-indigo-bg: rgba(129, 140, 248, 0.12);
+  --folder-violet: #A78BFA;
+  --folder-violet-bg: rgba(167, 139, 250, 0.12);
+  --folder-rose: #FB7185;
+  --folder-rose-bg: rgba(251, 113, 133, 0.12);
+  --folder-amber: #FBBF24;
+  --folder-amber-bg: rgba(251, 191, 36, 0.12);
+  --folder-emerald: #34D399;
+  --folder-emerald-bg: rgba(52, 211, 153, 0.12);
+  --folder-sky: #38BDF8;
+  --folder-sky-bg: rgba(56, 189, 248, 0.12);
+  --folder-teal: #2DD4BF;
+  --folder-teal-bg: rgba(45, 212, 191, 0.12);
+
+  /* Glass Discipline Tokens */
+  --glass-blur: 18px;
+  --glass-fallback: rgba(14, 17, 23, 0.92);
+
+  /* Legacy Compatibility Aliases */
+  --bg-app: var(--bg-canvas);
+  --surface-low: var(--bg-surface-1);
+  --surface-mid: var(--bg-surface-2);
+  --surface-high: var(--bg-surface-3);
+  --text-tertiary: var(--text-muted);
+  --accent-silver: var(--accent-primary);
+  --accent-cyan: #38D9FF;
+  --status-success: var(--semantic-ready);
+  --status-warning: var(--semantic-warn);
+  --status-error: var(--semantic-danger);
+  --rating-imdb: #EAB308;
+  --rating-rt: #FA320A;
+
+  /* Hairlines, Radii & Layout Bounds */
+  --hairline-border: var(--border-hairline);
+  --hairline-divider: rgba(255, 255, 255, 0.06);
+  --radius-poster: 12px;
+  --radius-tile: 16px;
+  --radius-modal: 20px;
+  --radius-full: 9999px;
+  --radius-xs: 6px;
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-card: 20px;
+  --radius-l: 24px;
+  --radius-pill: 30px;
+  --radius-dialog: 28px;
+  --radius-sheet: 32px;
+
+  --content-max-width: 1440px;
+  --content-padding-x: 32px;
+  --touch-target-min: 36px;
+  --titlebar-height: 32px;
+}
+
+html[data-amoled="true"] {
+  --bg-canvas: #000000;
+  --bg-surface-1: #0A0B0E;
+  --bg-surface-2: #12141A;
+  --bg-surface-3: #1A1D26;
+  --border-hairline: rgba(255, 255, 255, 0.10);
+  --border-focus: rgba(244, 246, 250, 0.55);
+  --accent-primary: #FFFFFF;
+  --accent-ink: #000000;
+  --text-primary: #F2F4F8;
+  --text-secondary: #9EA6B6;
+  --text-muted: #6E7789;
+  --scrim-hero: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.72) 72%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  --glass-fallback: rgba(10, 11, 14, 0.92);
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keep chrome controls non-selectable while allowing errors, IDs, URLs, and Trakt codes to be copied */
+@layer base {
+  button,
+  nav,
+  [role="tablist"] {
+    user-select: none;
+  }
+}
+
+/* Transparent root during active libmpv playback so mpv_backdrop HWND shows cleanly through */
+html[data-player-active="true"],
+html[data-player-active="true"] body,
+html[data-player-active="true"] #root {
+  background-color: transparent !important;
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.micro-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Obsidian scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}

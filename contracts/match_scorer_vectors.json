@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "thresholds": {
+    "autoAccept": 0.92,
+    "verify": 0.75
+  },
+  "catalogMatchVectors": [
+    {
+      "id": "catalog_exact_title_year",
+      "description": "Exact movie title and year auto-accepts above 0.92",
+      "hints": {
+        "titles": ["Dune: Part Two", "Dune Part 2"],
+        "year": 2024,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "title": "Dune: Part Two (2024)",
+        "year": 2024,
+        "type": "MOVIE"
+      },
+      "expected": {
+        "decision": "AUTO_ACCEPT",
+        "minScore": 0.92
+      }
+    },
+    {
+      "id": "catalog_sequel_mismatch",
+      "description": "Original movie hints reject Part Two sequel candidate",
+      "hints": {
+        "titles": ["Dune"],
+        "year": 2021,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "title": "Dune: Part Two",
+        "year": 2024,
+        "type": "MOVIE"
+      },
+      "expected": {
+        "decision": "REJECT",
+        "maxScore": 0.74
+      }
+    },
+    {
+      "id": "catalog_media_type_mismatch",
+      "description": "TV series hints reject movie candidate with type mismatch",
+      "hints": {
+        "titles": ["Halo"],
+        "year": 2022,
+        "type": "TV_SERIES"
+      },
+      "candidate": {
+        "title": "Halo: The Fall of Reach",
+        "year": 2022,
+        "type": "MOVIE"
+      },
+      "expected": {
+        "decision": "REJECT",
+        "maxScore": 0.74
+      }
+    }
+  ],
+  "streamMatchVectors": [
+    {
+      "id": "stream_exact_movie_match",
+      "description": "Exact movie title and year stream scores high and is accepted",
+      "hints": {
+        "titles": ["Dune: Part Two", "Dune Part 2"],
+        "year": 2024,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "Dune.Part.Two.2024.2160p.WEB-DL.DDP5.1.Atmos",
+        "title": "Dune.Part.Two.2024.2160p.WEB-DL.DDP5.1.Atmos"
+      },
+      "expected": {
+        "accepted": true,
+        "minScore": 0.85
+      }
+    },
+    {
+      "id": "stream_sequel_mismatch_rejected",
+      "description": "Dune (2021) hints reject Dune Part Two (2024) release",
+      "hints": {
+        "titles": ["Dune"],
+        "year": 2021,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "Dune.Part.Two.2024.2160p.WEB-DL",
+        "title": "Dune.Part.Two.2024.2160p.WEB-DL"
+      },
+      "expected": {
+        "accepted": false,
+        "maxScore": 0.0
+      }
+    },
+    {
+      "id": "stream_year_conflict_rejected",
+      "description": "Dune (2021) hints reject Dune (1984) release on hard year conflict",
+      "hints": {
+        "titles": ["Dune"],
+        "year": 2021,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "Dune 1984 1080p BluRay x264",
+        "title": "Dune 1984 1080p BluRay x264"
+      },
+      "expected": {
+        "accepted": false,
+        "maxScore": 0.0
+      }
+    },
+    {
+      "id": "stream_show_s04_dash_28_wrong_episode_rejected",
+      "description": "Show S04 - 28 must not pass as a Season 4 pack when Episode 5 is requested",
+      "hints": {
+        "titles": ["Show"],
+        "year": 2020,
+        "type": "ANIME",
+        "season": 4,
+        "episode": 5
+      },
+      "candidate": {
+        "name": "Show S04 - 28 1080p WEB-DL",
+        "title": "Show S04 - 28 1080p WEB-DL"
+      },
+      "expected": {
+        "accepted": false,
+        "maxScore": 0.0
+      }
+    },
+    {
+      "id": "stream_show_s04_dash_28_matching_episode_accepted",
+      "description": "Show S04 - 28 is accepted when Season 4 Episode 28 is requested",
+      "hints": {
+        "titles": ["Show"],
+        "year": 2020,
+        "type": "ANIME",
+        "season": 4,
+        "episode": 28
+      },
+      "candidate": {
+        "name": "Show S04 - 28 1080p WEB-DL",
+        "title": "Show S04 - 28 1080p WEB-DL"
+      },
+      "expected": {
+        "accepted": true,
+        "minScore": 0.80
+      }
+    },
+    {
+      "id": "stream_war2_not_generic_cdn_and_sequel_rejected_for_war",
+      "description": "'war2' must not falsely trigger generic CDN 'r2' substring match and must reject for War (2019)",
+      "hints": {
+        "titles": ["War"],
+        "year": 2019,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "war2 2025 1080p",
+        "title": "war2 2025 1080p"
+      },
+      "expected": {
+        "accepted": false,
+        "isGenericCdn": false,
+        "maxScore": 0.0
+      }
+    },
+    {
+      "id": "stream_war2_exact_target_accepted",
+      "description": "'war2' matches War 2 (2025) without collapsing into a generic CDN label",
+      "hints": {
+        "titles": ["War 2"],
+        "year": 2025,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "War 2 2025 1080p WEB-DL",
+        "title": "War 2 2025 1080p WEB-DL"
+      },
+      "expected": {
+        "accepted": true,
+        "isGenericCdn": false,
+        "minScore": 0.80
+      }
+    },
+    {
+      "id": "stream_i_robot_preserved",
+      "description": "'I Robot' preserves leading token 'I' without false Roman-numeral sequel mismatch",
+      "hints": {
+        "titles": ["I, Robot", "I Robot"],
+        "year": 2004,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "I.Robot.2004.1080p.BluRay.x264",
+        "title": "I.Robot.2004.1080p.BluRay.x264"
+      },
+      "expected": {
+        "accepted": true,
+        "minScore": 0.80
+      }
+    },
+    {
+      "id": "stream_imax_edition_accepted",
+      "description": "Authentic IMAX Enhanced stream matches movie hints cleanly",
+      "hints": {
+        "titles": ["Dune: Part Two", "Dune Part Two"],
+        "year": 2024,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "OpenMatte IMAX [ENG]",
+        "title": "Dune Part Two 2024 2160p IMAX Enhanced English"
+      },
+      "expected": {
+        "accepted": true,
+        "minScore": 0.75
+      }
+    },
+    {
+      "id": "stream_generic_cdn_pass_through",
+      "description": "Verified direct CDN label passes through when no year or episode contradiction exists",
+      "hints": {
+        "titles": ["Deadpool & Wolverine"],
+        "year": 2024,
+        "type": "MOVIE"
+      },
+      "candidate": {
+        "name": "HubCloud 10Gbps",
+        "title": "HubCloud 10Gbps",
+        "description": "4KHDHub • 1080p • 2.4 GB"
+      },
+      "expected": {
+        "accepted": true,
+        "minScore": 0.75
+      }
+    }
+  ],
+  "metadataParsingVectors": [
+    {
+      "id": "tag_imax_edition_true",
+      "text": "Dune Part Two 2024 2160p IMAX Enhanced English",
+      "expected": {
+        "isImax": true,
+        "height": 2160
+      }
+    },
+    {
+      "id": "tag_open_matte_imax_true",
+      "text": "Interstellar 2014 Open Matte 1080p",
+      "expected": {
+        "isImax": true,
+        "height": 1080
+      }
+    },
+    {
+      "id": "tag_standard_4k_imax_false",
+      "text": "Dune Part Two 2024 2160p WEB-DL",
+      "expected": {
+        "isImax": false,
+        "height": 2160
+      }
+    },
+    {
+      "id": "badge_rd_plus_cached",
+      "text": "Torrentio • [RD+] Dune 2024 1080p",
+      "expected": {
+        "isCachedDebridTag": true,
+        "height": 1080
+      }
+    },
+    {
+      "id": "false_positive_hdr_not_hd",
+      "name": "480p HDR",
+      "title": "Show.S01E01.480p.HDR.WEB",
+      "expected": {
+        "height": 480,
+        "isHdr": true
+      }
+    },
+    {
+      "id": "false_positive_hdr_standalone_with_480p_fallback",
+      "name": "HDR",
+      "title": "Show.S01E01.480p.WEB",
+      "expected": {
+        "height": 480,
+        "isHdr": true
+      }
+    },
+    {
+      "id": "false_positive_wednesday_not_sd",
+      "name": "Wednesday",
+      "title": "Wednesday S01E01 1080p",
+      "expected": {
+        "height": 1080
+      }
+    },
+    {
+      "id": "false_positive_wednesday_bare_title_no_sd",
+      "name": "Wednesday",
+      "title": "Wednesday",
+      "expected": {
+        "height": 0
+      }
+    },
+    {
+      "id": "false_positive_2kbps_not_2k",
+      "name": "Movie.1440MB.2kbps.AAC",
+      "title": "Movie.1440MB.2kbps.AAC",
+      "expected": {
+        "height": 0
+      }
+    },
+    {
+      "id": "false_positive_4khdhub_not_4k",
+      "name": "4KHDHub.1080p.WEB-DL",
+      "title": "4KHDHub.1080p.WEB-DL",
+      "expected": {
+        "height": 1080
+      }
+    }
+  ]
+}

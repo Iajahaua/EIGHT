@@ -1,0 +1,48 @@
+{
+  "version": 4,
+  "curatedReposVersion": 4,
+  "curatedRepos": [
+    {
+      "id": "official_euthopiar",
+      "name": "BYNGE / Euthopiar Official",
+      "description": "Core Movy & community high-speed streaming providers",
+      "url": "https://raw.githubusercontent.com/TheARCreactorGUY/Plugins/main/manifest.json",
+      "isOfficial": true
+    },
+    {
+      "id": "all_in_one_nuvio",
+      "name": "All-in-One Nuvio",
+      "description": "60+ multi-region movie, series & anime providers",
+      "url": "https://raw.githubusercontent.com/NuvioPlugin/All-in-One-Nuvio/refs/heads/main/manifest.json",
+      "isOfficial": false
+    },
+    {
+      "id": "yoru_nuvio",
+      "name": "Yoru's Nuvio Repo",
+      "description": "High-bitrate direct HTTP & MKV/HLS scrapers",
+      "url": "https://raw.githubusercontent.com/yoruix/nuvio-providers/refs/heads/main/manifest.json",
+      "isOfficial": false
+    },
+    {
+      "id": "spidey_regional",
+      "name": "Spidey's Regional Repo",
+      "description": "Indian & regional cinema/series providers",
+      "url": "https://raw.githubusercontent.com/Abinanthankv/NuvioRepo/refs/heads/master/manifest.json",
+      "isOfficial": false
+    }
+  ],
+  "defaultStremioAddons": [
+    {
+      "id": "nuvio_catalog",
+      "name": "Nuvio Catalog",
+      "manifestUrl": "https://catalog.nuvio.tv/manifest.json",
+      "enabled": true
+    },
+    {
+      "id": "opensubtitles_v3",
+      "name": "OpenSubtitles v3",
+      "manifestUrl": "https://opensubtitles-v3.strem.io/manifest.json",
+      "enabled": true
+    }
+  ]
+}

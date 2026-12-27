@@ -1,0 +1,361 @@
+name: Build & Verify EIGHT Windows Desktop
+
+on:
+  push:
+    branches: [ main, master, feat/eight-v2 ]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+    tags:
+      - 'win-v*'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+    inputs:
+      build_installer:
+        description: 'Compile NSIS .exe & portable .zip bundle artifact'
+        required: false
+        type: boolean
+        default: false
+      publish_release:
+        description: 'Publish GitHub Release (use ONLY once full parity is complete)'
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Windows release tag when publish_release=true (e.g. win-v2.0.0)'
+        required: false
+        type: string
+        default: 'win-v2.0.0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  verify-windows:
+    name: Verify Frontend & Rust Core
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+
+    steps:
+      - name: Validate workflow inputs and tag format
+        working-directory: .
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BUILD_INSTALLER: ${{ inputs.build_installer }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $tagPattern = '^win-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?\z'
+          if ($env:EVENT_NAME -eq 'workflow_dispatch' -and $env:PUBLISH_RELEASE -eq 'true' -and $env:BUILD_INSTALLER -ne 'true') {
+            throw "Invalid dispatch inputs: publish_release=true requires build_installer=true."
+          }
+          if ($env:REF -clike 'refs/tags/win-v*' -and $env:REF_NAME -cnotmatch $tagPattern) {
+            throw "Invalid Windows release tag '$env:REF_NAME'. Expected format matching $tagPattern"
+          }
+          if ($env:EVENT_NAME -eq 'workflow_dispatch' -and ($env:BUILD_INSTALLER -eq 'true' -or $env:PUBLISH_RELEASE -eq 'true')) {
+            if (-not $env:RELEASE_TAG -or $env:RELEASE_TAG -cnotmatch $tagPattern) {
+              throw "Invalid release_tag input '$env:RELEASE_TAG'. Expected format matching $tagPattern"
+            }
+          }
+
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'windows/package-lock.json'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck & Vitest suite
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx vitest run
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Vite frontend bundle
+        run: npm run build
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Cache Rust cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: windows/src-tauri
+
+      - name: Stage resource placeholder and run Rust check, clippy & unit tests
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (-not (Test-Path src-tauri/Cargo.lock)) {
+            Write-Host "::warning::windows/src-tauri/Cargo.lock is missing. Generate and commit it with 'cargo generate-lockfile --manifest-path windows/src-tauri/Cargo.toml' for reproducible builds."
+          }
+          New-Item -ItemType Directory -Force src-tauri/libs | Out-Null
+          if (-not (Test-Path src-tauri/libs/mpv-2.dll)) {
+            New-Item -ItemType File -Force src-tauri/libs/mpv-2.dll | Out-Null
+          }
+          cargo check --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -W clippy::all
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  build-and-release-windows:
+    name: Package NSIS .exe & Portable Zip
+    needs: verify-windows
+    if: >
+      startsWith(github.ref, 'refs/tags/win-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.build_installer == true)
+    runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.artifacts.outputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'windows/package-lock.json'
+
+      - name: Install frontend dependencies & build dist
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Fetch pinned libmpv-2.dll x64
+        env:
+          MPV_PINNED_TAG: '20261210'
+          MPV_EXPECTED_SHA256: '9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5'
+        run: |
+          .\scripts\fetch-mpv.ps1 -PinnedTag $env:MPV_PINNED_TAG -ExpectedSha256 $env:MPV_EXPECTED_SHA256
+          $dllPath = "src-tauri\libs\mpv-2.dll"
+          if (-not (Test-Path $dllPath) -or (Get-Item $dllPath).Length -le 1024000) {
+            $size = if (Test-Path $dllPath) { (Get-Item $dllPath).Length } else { 0 }
+            throw "mpv-2.dll missing or invalid ($size bytes; expected > 1024000 bytes) before Tauri build."
+          }
+          Write-Host "Verified mpv-2.dll size: $((Get-Item $dllPath).Length) bytes"
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+
+      - name: Cache Rust cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: windows/src-tauri
+
+      - name: Warn if Cargo.lock is missing
+        run: |
+          if (-not (Test-Path src-tauri/Cargo.lock)) {
+            Write-Host "::warning::windows/src-tauri/Cargo.lock is missing. Generate and commit it with 'cargo generate-lockfile --manifest-path windows/src-tauri/Cargo.toml' for reproducible builds."
+          }
+
+      - name: Build Tauri NSIS installer & binary
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          SUBDL_API_KEY: ${{ secrets.SUBDL_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          FREEKZ_KEY_TOKEN: ${{ secrets.FREEKZ_KEY_TOKEN }}
+          STATIC_CATALOG_BASE_URL: ${{ secrets.STATIC_CATALOG_BASE_URL }}
+        run: npx tauri build --bundles nsis
+
+      - name: Assemble release artifacts & SHA256 checksums
+        id: artifacts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BUILD_INSTALLER: ${{ inputs.build_installer }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $tagPattern = '^win-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?\z'
+          if ($env:EVENT_NAME -eq 'workflow_dispatch' -and $env:PUBLISH_RELEASE -eq 'true' -and $env:BUILD_INSTALLER -ne 'true') {
+            throw "Invalid dispatch inputs: publish_release=true requires build_installer=true."
+          }
+          $tag = if ($env:REF -clike 'refs/tags/win-v*') { $env:REF_NAME } else { $env:RELEASE_TAG }
+          if (-not $tag -or $tag -cnotmatch $tagPattern) {
+            throw "Invalid Windows release tag '$tag'. Expected format matching $tagPattern"
+          }
+
+          New-Item -ItemType Directory -Force release_out | Out-Null
+          $nsis = Get-ChildItem "src-tauri\target\release\bundle\nsis\*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $nsis) {
+            throw "NSIS installer (*-setup.exe) not found in src-tauri\target\release\bundle\nsis\."
+          }
+          $exeName = "EIGHT-Setup-$tag-x64.exe"
+          Copy-Item $nsis.FullName "release_out\$exeName"
+
+          $dllPath = "src-tauri\libs\mpv-2.dll"
+          if (-not (Test-Path $dllPath) -or (Get-Item $dllPath).Length -le 1024000) {
+            $size = if (Test-Path $dllPath) { (Get-Item $dllPath).Length } else { 0 }
+            throw "mpv-2.dll missing or invalid ($size bytes; expected > 1024000 bytes) before portable zip packaging."
+          }
+          $appExe = "src-tauri\target\release\EIGHT.exe"
+          if (-not (Test-Path $appExe)) {
+            throw "Built executable not found at $appExe."
+          }
+
+          $portableDir = "release_out\portable"
+          New-Item -ItemType Directory -Force $portableDir | Out-Null
+          Copy-Item $appExe "$portableDir\EIGHT.exe"
+          Copy-Item $dllPath "$portableDir\mpv-2.dll"
+          $zipName = "EIGHT-Portable-$tag-x64.zip"
+          Compress-Archive -Path "$portableDir\*" -DestinationPath "release_out\$zipName" -Force
+          Remove-Item -Recurse -Force $portableDir
+
+          $sums = Get-FileHash "release_out\$exeName", "release_out\$zipName" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))" }
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Get-Location) "release_out\SHA256SUMS.txt"),
+            (($sums -join "`n") + "`n"),
+            (New-Object System.Text.UTF8Encoding($false))
+          )
+
+          $exeInfo = Get-Item "release_out\$exeName"
+          $exeHash = (Get-FileHash "release_out\$exeName" -Algorithm SHA256).Hash.ToLower()
+          $verName = $tag.Substring(5)
+          $manifestPath = "..\updates\windows.json"
+          $manifestObj = if (Test-Path $manifestPath) {
+            Get-Content $manifestPath -Raw | ConvertFrom-Json
+          } else {
+            [pscustomobject]@{}
+          }
+          $manifestObj | Add-Member -Force -NotePropertyName platform -NotePropertyValue "windows"
+          $manifestObj | Add-Member -Force -NotePropertyName tagName -NotePropertyValue $tag
+          $manifestObj | Add-Member -Force -NotePropertyName versionName -NotePropertyValue $verName
+          $manifestObj | Add-Member -Force -NotePropertyName releaseTitle -NotePropertyValue "EIGHT Windows $tag — Desktop Release"
+          $manifestObj | Add-Member -Force -NotePropertyName publishedAt -NotePropertyValue ((Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"))
+          $manifestObj | Add-Member -Force -NotePropertyName downloadUrl -NotePropertyValue "https://github.com/$($env:GITHUB_REPOSITORY)/releases/download/$tag/$exeName"
+          $manifestObj | Add-Member -Force -NotePropertyName sizeBytes -NotePropertyValue ([int64]$exeInfo.Length)
+          $manifestObj | Add-Member -Force -NotePropertyName sha256 -NotePropertyValue $exeHash
+          $manifestObj | Add-Member -Force -NotePropertyName isPrerelease -NotePropertyValue ($verName.Contains('-'))
+          $manifestJson = ($manifestObj | ConvertTo-Json -Depth 6) + "`n"
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Get-Location) "release_out\windows-update.json"),
+            $manifestJson,
+            (New-Object System.Text.UTF8Encoding($false))
+          )
+
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Upload workflow build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eight-windows-x64
+          path: windows/release_out/*
+          retention-days: 14
+
+  publish-windows-release:
+    name: Publish GitHub Release
+    needs: [verify-windows, build-and-release-windows]
+    if: >
+      startsWith(github.ref, 'refs/tags/win-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Validate release tag
+        env:
+          TAG: ${{ needs.build-and-release-windows.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^win-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid Windows release tag format: '$TAG'"
+            exit 1
+          fi
+
+      - name: Download workflow build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: eight-windows-x64
+          path: windows/release_out
+
+      - name: Verify release checksums
+        run: |
+          set -euo pipefail
+          cd windows/release_out
+          tr -d '\r' < SHA256SUMS.txt | sha256sum -c -
+
+      - name: Build Structured Release Notes
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("windows/release_out/windows-update.json").read_text(encoding="utf-8"))
+          tag = data["tagName"]
+          lines = [f"## EIGHT Windows Desktop ({tag})", ""]
+          if data.get("summary"):
+              lines += [data["summary"], ""]
+          changes = data.get("changes") or {}
+          for key, heading in [("added", "### What's New"), ("improved", "### Improved"), ("fixed", "### Fixed"), ("security", "### Security")]:
+              items = [str(x).strip() for x in (changes.get(key) or []) if str(x).strip()]
+              if items:
+                  lines.append(heading)
+                  lines.extend([f"- {it}" for it in items])
+                  lines.append("")
+          size_mb = data.get("sizeBytes", 0) / (1024 * 1024)
+          lines += [
+              "---",
+              f"- **Installer:** `EIGHT-Setup-{tag}-x64.exe` ({size_mb:.1f} MB)",
+              f"- **Portable:** `EIGHT-Portable-{tag}-x64.zip`",
+              f"- **SHA-256 (Installer):** `{data.get('sha256', '')}`",
+              "- **In-App Updates:** Enabled automatically without any API key or token.",
+              "> Note: Unsigned build — if Windows SmartScreen appears, click **More info -> Run anyway**.",
+          ]
+          pathlib.Path("windows/release_out/RELEASE_NOTES.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+
+      - name: Publish GitHub Release (win-v* ONLY, make_latest=false)
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ needs.build-and-release-windows.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: "EIGHT Windows Desktop ${{ needs.build-and-release-windows.outputs.tag }}"
+          make_latest: "false"
+          body_path: windows/release_out/RELEASE_NOTES.md
+          files: |
+            windows/release_out/*.exe
+            windows/release_out/*.zip
+            windows/release_out/SHA256SUMS.txt
+            windows/release_out/windows-update.json
