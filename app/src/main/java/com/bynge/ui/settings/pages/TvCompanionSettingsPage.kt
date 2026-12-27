@@ -18,7 +18,7 @@ fun TvCompanionSettingsPage(
     val snackbarController = LocalSnackbarController.current
 
     SettingsScaffold(
-        title = "BYNGE TV",
+        title = "EIGHT TV",
         onBack = onBack,
         modifier = modifier
     ) { _ ->

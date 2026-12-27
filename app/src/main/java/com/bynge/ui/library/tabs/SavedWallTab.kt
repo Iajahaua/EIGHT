@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -33,7 +34,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -109,6 +113,11 @@ fun SavedWallTab(
     onSelectSortOrder: (LibrarySortOrder) -> Unit,
     selectedFilter: LibraryFilter = LibraryFilter.ALL,
     onSelectFilter: (LibraryFilter) -> Unit = {},
+    filterCounts: Map<LibraryFilter, Int> = emptyMap(),
+    reminders: List<com.bynge.data.local.ReminderEntity> = emptyList(),
+    onRemoveReminder: ((String) -> Unit)? = null,
+    onReminderClick: ((com.bynge.data.local.ReminderEntity) -> Unit)? = null,
+    onJumpToDownloads: (() -> Unit)? = null,
     isSelectionMode: Boolean,
     selectedIds: Set<String>,
     onToggleSelect: (String) -> Unit,
@@ -161,6 +170,164 @@ fun SavedWallTab(
         ),
         modifier = modifier.fillMaxSize()
     ) {
+        // 0. 2x2 Live-Count Quick Tiles (EIGHT spec)
+        if (filterCounts.isNotEmpty()) {
+            item(
+                key = "library_quick_tiles",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                    ) {
+                        LibraryQuickCountTile(
+                            label = "History",
+                            count = filterCounts[LibraryFilter.HISTORY] ?: 0,
+                            icon = ByngeIcons.History,
+                            selected = selectedFilter == LibraryFilter.HISTORY,
+                            onClick = { onSelectFilter(LibraryFilter.HISTORY) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        LibraryQuickCountTile(
+                            label = "Favorites",
+                            count = filterCounts[LibraryFilter.FAVORITES] ?: 0,
+                            icon = LucideIcons.Bookmark,
+                            selected = selectedFilter == LibraryFilter.FAVORITES,
+                            onClick = { onSelectFilter(LibraryFilter.FAVORITES) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                    ) {
+                        LibraryQuickCountTile(
+                            label = "Downloads",
+                            count = filterCounts[LibraryFilter.DOWNLOADS] ?: 0,
+                            icon = ByngeIcons.Download,
+                            selected = false,
+                            onClick = { onJumpToDownloads?.invoke() },
+                            modifier = Modifier.weight(1f)
+                        )
+                        LibraryQuickCountTile(
+                            label = "Watchlist",
+                            count = filterCounts[LibraryFilter.WATCHLIST] ?: 0,
+                            icon = LucideIcons.Check,
+                            selected = selectedFilter == LibraryFilter.WATCHLIST,
+                            onClick = { onSelectFilter(LibraryFilter.WATCHLIST) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 0b. Real Upcoming & Reminders strip backed by Room ReminderDao
+        if (reminders.isNotEmpty()) {
+            item(
+                key = "library_reminders_strip",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                val todayIso = remember {
+                    java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                ) {
+                    Text(
+                        text = "Upcoming & Reminders",
+                        style = LibraryTypography.title14,
+                        color = LibraryColors.TextWhite
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                    ) {
+                        reminders.forEach { rem ->
+                            val dateLabel = when {
+                                rem.releaseDateIso.isNullOrBlank() -> "TBA"
+                                rem.releaseDateIso == todayIso -> "Today"
+                                else -> rem.releaseDateIso
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .widthIn(min = 190.dp, max = 260.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xFF0E1117))
+                                    .border(
+                                        EuthopiarGlassTokens.HairlineWidth,
+                                        EuthopiarGlassTokens.HairlineBorder,
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable { onReminderClick?.invoke(rem) }
+                                    .padding(horizontal = Dimens.spacing12, vertical = Dimens.spacing8),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                            ) {
+                                Icon(
+                                    imageVector = LucideIcons.Clock,
+                                    contentDescription = null,
+                                    tint = Color(0xFFF4F6FA),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = sanitizeTitle(rem.title),
+                                        style = TextStyle(
+                                            fontFamily = AppFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 12.5.sp,
+                                            color = LibraryColors.TextWhite
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val sub = listOfNotNull(rem.nextEpisodeLabel, dateLabel).joinToString(" · ")
+                                    Text(
+                                        text = sub,
+                                        style = TextStyle(
+                                            fontFamily = AppFontFamily,
+                                            fontSize = 11.sp,
+                                            color = EuthopiarColors.TextWhite54
+                                        ).tabularNumbers(),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (onRemoveReminder != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .clickable(
+                                                role = Role.Button,
+                                                onClickLabel = "Remove reminder",
+                                                onClick = { onRemoveReminder(rem.id) }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Close,
+                                            contentDescription = "Remove reminder",
+                                            tint = EuthopiarColors.TextWhite54,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. Filter Row: Sort dropdown left, Offline-only toggle right
         if (items.isNotEmpty() || continueWatchingItem != null || selectedFilter != LibraryFilter.ALL) {
             item(
@@ -225,6 +392,7 @@ fun SavedWallTab(
                 val filterCategories = listOf(
                     LibraryFilter.ALL to "All",
                     LibraryFilter.WATCHLIST to "Watchlist",
+                    LibraryFilter.HISTORY to "History",
                     LibraryFilter.FAVORITES to "Favorites",
                     LibraryFilter.COMPLETED to "Completed"
                 )
@@ -365,7 +533,7 @@ fun SavedWallTab(
                     LibraryFilter.WATCHLIST -> "Nothing in your watchlist" to "Add movies and series to watch later."
                     LibraryFilter.FAVORITES -> "No favorites yet" to "Mark titles as favorites to find them quickly."
                     LibraryFilter.COMPLETED -> "No completed titles" to "Titles you finish watching appear here."
-                    else -> "Your Vault is empty" to "Save movies and series to build your collection."
+                    else -> "Your Library is empty" to "Save movies and series to build your collection."
                 }
                 Column(
                     modifier = Modifier
@@ -626,5 +794,71 @@ private fun StaggeredPosterItem(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun LibraryQuickCountTile(
+    label: String,
+    count: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bgColor = if (selected) Color(0xFFF4F6FA) else Color(0xFF0E1117)
+    val contentColor = if (selected) Color(0xFF07080C) else LibraryColors.TextWhite
+    val mutedColor = if (selected) Color(0xFF07080C).copy(alpha = 0.72f) else EuthopiarColors.TextWhite54
+    val borderColor = if (selected) Color(0xFFF4F6FA) else EuthopiarGlassTokens.HairlineBorder
+
+    Row(
+        modifier = modifier
+            .defaultMinSize(minHeight = 60.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(bgColor)
+            .border(EuthopiarGlassTokens.HairlineWidth, borderColor, RoundedCornerShape(16.dp))
+            .pressable(
+                scaleDown = EuthopiarMotionTokens.PressScaleCompact,
+                role = Role.Button,
+                onClickLabel = "$label ($count)",
+                onClick = onClick
+            )
+            .padding(horizontal = Dimens.spacing12, vertical = Dimens.spacing12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = label,
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.5.sp,
+                    color = contentColor
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = "$count",
+            style = TextStyle(
+                fontFamily = AppFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                color = mutedColor
+            ).tabularNumbers(),
+            maxLines = 1
+        )
     }
 }

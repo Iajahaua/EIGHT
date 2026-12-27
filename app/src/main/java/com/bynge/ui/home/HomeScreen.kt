@@ -143,6 +143,7 @@ fun HomeScreen(
     val sectionLabelStyle by viewModel.sectionLabelStyle.collectAsState()
     val longPressStyle by viewModel.longPressStyle.collectAsState()
     val mediaReactions by viewModel.mediaReactions.collectAsState()
+    val remindedIds by viewModel.remindedIds.collectAsState()
     val snackbarController = LocalSnackbarController.current
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val isProgressiveLoading by viewModel.isProgressiveLoading.collectAsState()
@@ -569,6 +570,8 @@ fun HomeScreen(
                                         items = heroItemsForTab,
                                         pagerState = pagerState,
                                         bookmarkedIds = bookmarkedIds,
+                                        remindedIds = remindedIds,
+                                        onToggleReminder = { viewModel.toggleReminder(it) },
                                         playbackMap = playbackHistoryMap,
                                         onPlayClick = { item, history ->
                                             if (onPlayHero != null) {
@@ -900,7 +903,7 @@ fun HomeScreen(
                 val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(android.content.Intent.EXTRA_SUBJECT, item.title)
-                    putExtra(android.content.Intent.EXTRA_TEXT, "Watch ${item.title} on BYNGE")
+                    putExtra(android.content.Intent.EXTRA_TEXT, "Watch ${item.title} on EIGHT")
                 }
                 context.startActivity(android.content.Intent.createChooser(shareIntent, "Share ${item.title}"))
             },

@@ -83,7 +83,7 @@ enum class SettingsPage(
     ),
     TvCompanion(
         route = "settings/tv_companion",
-        title = "BYNGE TV",
+        title = "EIGHT TV",
         subtitle = "Pair TV, playback remote & setup push",
         category = SettingsCategory.Ecosystem,
         icon = ByngeIcons.Tv
@@ -104,7 +104,7 @@ enum class SettingsPage(
     ),
     About(
         route = "settings/about",
-        title = "About BYNGE",
+        title = "About EIGHT",
         subtitle = "Build version, stack & developer unlock",
         category = SettingsCategory.About,
         icon = androidx.compose.material.icons.Icons.Outlined.Info

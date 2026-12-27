@@ -296,15 +296,16 @@ class SearchViewModel(
     }
 
     private fun launchGlobalSearch(query: String, debounceMs: Long): Job = viewModelScope.launch {
-        val hasExistingResults = _uiState.value is SearchUiState.Results
-        if (hasExistingResults) {
+        val currentResults = _uiState.value as? SearchUiState.Results
+        val isSameQuery = currentResults != null && currentResults.query.equals(query, ignoreCase = true)
+        if (isSameQuery) {
             isRefining.value = true
+        } else {
+            isRefining.value = false
+            _uiState.value = SearchUiState.Searching
         }
         if (debounceMs > 0L) {
             delay(debounceMs)
-        }
-        if (!hasExistingResults && _uiState.value !is SearchUiState.Results) {
-            _uiState.value = SearchUiState.Searching
         }
         try {
             repository.searchGlobalProgressive(query).collect { snapshot ->

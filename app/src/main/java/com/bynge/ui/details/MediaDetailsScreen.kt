@@ -347,6 +347,7 @@ fun MediaDetailsScreen(
     val batchDownloadState by viewModel.batchDownloadState.collectAsState()
     val selectedAudioType by viewModel.selectedAudioType.collectAsState()
     val isInPlaylist by viewModel.isInPlaylist.collectAsState()
+    val isReminded by viewModel.isReminded.collectAsState()
     val snackbarController = LocalSnackbarController.current
     LaunchedEffect(viewModel, snackbarController) {
         viewModel.batchNotices.collect { msg ->
@@ -414,11 +415,11 @@ fun MediaDetailsScreen(
             tvCoroutineScope.launch {
                 val res = tvManager.playOnTv(payload)
                 if (res.isSuccess) {
-                    val tvName = connectedTv?.name ?: "BYNGE TV"
+                    val tvName = connectedTv?.name ?: "EIGHT TV"
                     snackbarController.show("Playing \"$handoffLabel\" on $tvName")
                 } else {
                     pendingTvHandoff = payload
-                    snackbarController.show(res.exceptionOrNull()?.message ?: "Could not reach BYNGE TV")
+                    snackbarController.show(res.exceptionOrNull()?.message ?: "Could not reach EIGHT TV")
                     showTvCompanionSheet = true
                 }
             }
@@ -628,10 +629,16 @@ fun MediaDetailsScreen(
                                         isInWatchlist = isWatchlist,
                                         watchlistStatus = watchlistStatus,
                                         isInPlaylist = isInPlaylist,
+                                        isReminded = isReminded,
                                         downloads = downloads,
                                         hasStreamEngine = hasAnyStreamProviders,
                                         onPlay = { handlePlayRequest(detail, targetEpisodeForPlay) },
                                         onWatchlist = { showWatchlistSheet = true },
+                                        onToggleReminder = {
+                                            val wasReminded = isReminded
+                                            viewModel.toggleReminder(detail)
+                                            snackbarController.show(if (wasReminded) "Reminder removed" else "Added to Upcoming & Reminders")
+                                        },
                                         onDownload = {
                                             episodeToDownload = if (isTv) {
                                                 targetEpisodeForPlay ?: selectedSeason?.let { s ->
@@ -651,7 +658,7 @@ fun MediaDetailsScreen(
                                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                 setType("text/plain")
                                                 putExtra(Intent.EXTRA_SUBJECT, detail.title)
-                                                putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on BYNGE")
+                                                putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on EIGHT")
                                             }
                                             context.startActivity(Intent.createChooser(shareIntent, "Share ${detail.title}"))
                                         },
@@ -1046,11 +1053,17 @@ fun MediaDetailsScreen(
                                                 isInWatchlist = isWatchlist,
                                                 watchlistStatus = watchlistStatus,
                                                 isInPlaylist = isInPlaylist,
+                                                isReminded = isReminded,
                                                 downloads = downloads,
                                                 hasStreamEngine = hasAnyStreamProviders,
                                                 showPrimaryButton = false,
                                                 onPlay = { handlePlayRequest(detail, targetEpisodeForPlay) },
                                                 onWatchlist = { showWatchlistSheet = true },
+                                                onToggleReminder = {
+                                                    val wasReminded = isReminded
+                                                    viewModel.toggleReminder(detail)
+                                                    snackbarController.show(if (wasReminded) "Reminder removed" else "Added to Upcoming & Reminders")
+                                                },
                                                 onDownload = {
                                                     episodeToDownload = if (isTv) {
                                                         targetEpisodeForPlay ?: selectedSeason?.let { s ->
@@ -1070,7 +1083,7 @@ fun MediaDetailsScreen(
                                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                         setType("text/plain")
                                                         putExtra(Intent.EXTRA_SUBJECT, detail.title)
-                                                        putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on BYNGE")
+                                                        putExtra(Intent.EXTRA_TEXT, "Watch ${detail.title}$shareYear on EIGHT")
                                                     }
                                                     context.startActivity(Intent.createChooser(shareIntent, "Share ${detail.title}"))
                                                 },
@@ -2645,11 +2658,13 @@ private fun DetailsActionBlock(
     isInWatchlist: Boolean,
     watchlistStatus: String? = null,
     isInPlaylist: Boolean = false,
+    isReminded: Boolean = false,
     downloads: List<DownloadItem> = emptyList(),
     hasStreamEngine: Boolean = true,
     showPrimaryButton: Boolean = true,
     onPlay: () -> Unit,
     onWatchlist: () -> Unit,
+    onToggleReminder: (() -> Unit)? = null,
     onDownload: () -> Unit,
     onShare: () -> Unit,
     onTrailer: (() -> Unit)? = null,
@@ -2851,6 +2866,18 @@ private fun DetailsActionBlock(
             else -> "Saved"
         }
         val watchlistIcon = if (isInWatchlist) Icons.Outlined.Check else LucideIcons.Bookmark
+        val todayIso = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
+        val hasUpcomingEpisode = remember(detail.episodes, todayIso) {
+            detail.episodes.any { ep -> ep.airDate?.take(10)?.let { it >= todayIso } == true }
+        }
+        val showRemindAction = !isLiveTv && onToggleReminder != null && (
+            isReminded ||
+                hasUpcomingEpisode ||
+                detail.status?.contains("Upcoming", ignoreCase = true) == true ||
+                detail.status?.contains("Planned", ignoreCase = true) == true ||
+                detail.status?.contains("Post Production", ignoreCase = true) == true ||
+                detail.status?.contains("In Production", ignoreCase = true) == true
+            )
 
         // Action Buttons Row: 5 equal columns, glass rounded squares (up to 46x46dp, 15dp radius)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -2870,6 +2897,17 @@ private fun DetailsActionBlock(
                         hazeState = hazeState,
                         modifier = tightModifier
                     )
+                    if (showRemindAction) {
+                        ActionButtonItem(
+                            icon = if (isReminded) Icons.Outlined.Check else LucideIcons.Clock,
+                            label = if (isReminded) "Reminded" else "Remind",
+                            onClick = { onToggleReminder?.invoke() },
+                            isActive = isReminded,
+                            showDot = isReminded,
+                            hazeState = hazeState,
+                            modifier = tightModifier
+                        )
+                    }
                     if (onPlaylist != null) {
                         ActionButtonItem(
                             icon = ByngeIcons.PlaylistAdd,
@@ -2934,6 +2972,17 @@ private fun DetailsActionBlock(
                         hazeState = hazeState,
                         modifier = Modifier.weight(1f)
                     )
+                    if (showRemindAction) {
+                        ActionButtonItem(
+                            icon = if (isReminded) Icons.Outlined.Check else LucideIcons.Clock,
+                            label = if (isReminded) "Reminded" else "Remind",
+                            onClick = { onToggleReminder?.invoke() },
+                            isActive = isReminded,
+                            showDot = isReminded,
+                            hazeState = hazeState,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     if (onPlaylist != null) {
                         ActionButtonItem(
                             icon = ByngeIcons.PlaylistAdd,
@@ -4093,7 +4142,7 @@ private fun EpisodeRowItem(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                                 role = Role.Button,
-                                onClickLabel = "Play episode on ${connectedTvName ?: "BYNGE TV"}",
+                                onClickLabel = "Play episode on ${connectedTvName ?: "EIGHT TV"}",
                                 onClick = onPlayOnTvEpisode
                             ),
                         contentAlignment = Alignment.Center
@@ -4529,7 +4578,7 @@ private fun DetailsMetaTabContent(
         val cleanCatalogSource = remember(detail.provider) {
             val raw = detail.provider?.trim().orEmpty()
             when {
-                raw.isBlank() -> "BYNGE Catalog"
+                raw.isBlank() -> "EIGHT Catalog"
                 raw.equals("tmdb", ignoreCase = true) -> "TMDB"
                 else -> raw.replaceFirstChar { it.uppercase() }
             }

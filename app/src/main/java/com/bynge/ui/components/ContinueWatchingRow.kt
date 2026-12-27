@@ -244,7 +244,7 @@ fun ContinueWatchingCard(
     val density = LocalDensity.current
     val isLowEnd = remember(context) { context.isLowEndHardware() }
     val recedeFrame = rememberQuietRecedeFrame(visualState = visualState)
-    val cardWidth = CardDimensions.horizontalWidth(scaleMode)
+    val cardWidth = CardDimensions.verticalWidth(scaleMode)
     val titleTopGap = CardDimensions.titleTopSpacing(scaleMode)
     val titleFontSize = CardDimensions.titleFontSize(scaleMode)
     val titleLineHeight = CardDimensions.titleLineHeight(scaleMode)
@@ -289,11 +289,11 @@ fun ContinueWatchingCard(
             )
             .tvFocusable(shape = ShapeM)
     ) {
-        // 16:9 Thumbnail
+        // 2:3 Vertical Poster (EIGHT spec)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(Dimens.backdropAspectRatio)
+                .aspectRatio(Dimens.posterAspectRatio)
         ) {
             Box(
                 modifier = Modifier
@@ -307,7 +307,7 @@ fun ContinueWatchingCard(
                     .background(SurfaceLow)
             ) {
                 AppAsyncImage(
-                    model = item.backdropUrl ?: item.posterUrl,
+                    model = item.posterUrl ?: item.backdropUrl,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
                     titleForFallback = item.title,

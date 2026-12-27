@@ -1928,7 +1928,7 @@ private fun friendlyRepositoryName(url: String): String {
     val trimmed = url.trim()
     val lower = trimmed.lowercase()
     return when {
-        "thearcreactorguy" in lower -> "BYNGE Official Providers"
+        "thearcreactorguy" in lower -> "EIGHT Official Providers"
         "all-in-one-nuvio" in lower -> "All-in-One Nuvio"
         "yoruix/nuvio-providers" in lower -> "Yoruix Community Providers"
         "abinanthankv/nuviorepo" in lower -> "Regional India Providers"

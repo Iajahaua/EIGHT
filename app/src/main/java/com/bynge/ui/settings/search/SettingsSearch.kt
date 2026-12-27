@@ -205,7 +205,7 @@ fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
     ),
     SettingsSearchEntry(
         id = "tv_companion",
-        title = "BYNGE TV Companion",
+        title = "EIGHT TV Companion",
         description = "Pair Android TV over Wi-Fi, control playback, type with phone keyboard and push addons",
         category = SettingsCategory.Ecosystem,
         page = SettingsPage.TvCompanion,
@@ -301,11 +301,11 @@ fun getAllSettingsSearchEntries(): List<SettingsSearchEntry> = listOf(
     ),
     SettingsSearchEntry(
         id = "about_bynge",
-        title = "About BYNGE",
+        title = "About EIGHT",
         description = "App version, open-source licenses, engine stack and developer unlock",
         category = SettingsCategory.About,
         page = SettingsPage.About,
-        keywords = listOf("about", "version", "licenses", "bynge", "build"),
+        keywords = listOf("about", "version", "licenses", "eight", "bynge", "build"),
         icon = Icons.Outlined.Info
     ),
     SettingsSearchEntry(

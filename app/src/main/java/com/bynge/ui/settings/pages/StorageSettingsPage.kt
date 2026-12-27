@@ -633,7 +633,7 @@ fun StorageSettingsPage(
             is BackupUiState.RestoreSuccess -> {
                 EuthopiarGlassDialog(
                     title = "Backup restored",
-                    message = "Configuration has been restored successfully. Restart BYNGE now to apply all changes.",
+                    message = "Configuration has been restored successfully. Restart EIGHT now to apply all changes.",
                     confirmText = "Restart now",
                     dismissText = "Later",
                     icon = ByngeIcons.CheckCircleOutline,

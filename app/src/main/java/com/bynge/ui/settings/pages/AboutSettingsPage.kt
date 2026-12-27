@@ -106,7 +106,7 @@ fun AboutSettingsPage(
     }
 
     SettingsScaffold(
-        title = "About BYNGE",
+        title = "About EIGHT",
         onBack = onBack,
         modifier = modifier
     ) { hazeState ->
@@ -141,7 +141,7 @@ fun AboutSettingsPage(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "BYNGE",
+                        text = "EIGHT",
                         style = AppTypography.titleLarge.copy(
                             fontWeight = FontWeight.Medium,
                             color = EuthopiarColors.TextWhite96

@@ -364,7 +364,7 @@ fun SearchScreen(
                                         }
                                     )
                                     Text(
-                                        text = "BYNGE.",
+                                        text = "EIGHT.",
                                         style = SearchTokens.LargeHeadline.copy(
                                             color = com.bynge.ui.theme.LocalByngeAccentColor.current
                                         ),

@@ -52,7 +52,7 @@ fun ByngeBrandMark(
     ) {
         Image(
             painter = painterResource(id = R.drawable.bynge_brand_mark),
-            contentDescription = "BYNGE emblem",
+            contentDescription = "EIGHT emblem",
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
@@ -77,7 +77,7 @@ fun ByngeWordmark(
         )
     )
     Text(
-        text = "BYNGE",
+        text = "EIGHT",
         style = TextStyle(
             fontFamily = AppFontFamily,
             fontWeight = FontWeight.Bold,

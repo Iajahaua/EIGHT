@@ -249,7 +249,7 @@ fun AppearanceSettingsPage(
         ByngeBentoSurface(modifier = Modifier.padding(bottom = Dimens.spacing8)) {
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text(
-                    text = "BYNGE accent",
+                    text = "EIGHT accent",
                     style = TextStyle(
                         fontFamily = AppFontFamily,
                         fontWeight = FontWeight.Medium,

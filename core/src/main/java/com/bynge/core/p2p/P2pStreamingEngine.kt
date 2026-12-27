@@ -244,6 +244,8 @@ internal fun resolveContainedPayloadFile(payloadDir: File, targetFilePath: Strin
         targetFilePath.contains('\u0000') ||
         targetFilePath.startsWith('/') ||
         targetFilePath.startsWith('\\') ||
+        targetFilePath.contains('\\') ||
+        targetFilePath.split('/').any { it == ".." } ||
         File(targetFilePath).isAbsolute ||
         (targetFilePath.length >= 2 && targetFilePath[0].isLetter() && targetFilePath[1] == ':')
     ) {

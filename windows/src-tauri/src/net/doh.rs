@@ -279,7 +279,7 @@ impl Resolve for DohDnsResolver {
                     return Err(Box::new(std::io::Error::new(
                         std::io::ErrorKind::PermissionDenied,
                         format!("Refusing non-public DNS resolution for {host_lower}"),
-                    )));
+                    )) as Box<dyn std::error::Error + Send + Sync>);
                 }
                 temp.insert_cache(&host_lower, public_ips.clone());
                 let list: Vec<SocketAddr> = public_ips.into_iter().map(|ip| SocketAddr::new(ip, 0)).collect();
@@ -296,7 +296,7 @@ impl Resolve for DohDnsResolver {
                 return Err(Box::new(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
                     format!("Refusing non-public DNS resolution for {host_lower}"),
-                )));
+                )) as Box<dyn std::error::Error + Send + Sync>);
             }
             let ips: Vec<IpAddr> = public_addrs.iter().map(|s| s.ip()).collect();
             temp.insert_cache(&host_lower, ips);

@@ -152,6 +152,8 @@ fun LibraryScreen(
     val downloads by viewModel.downloads.collectAsState()
     val downloadsMap by viewModel.downloadsMap.collectAsState()
     val items by viewModel.items.collectAsState()
+    val filterCounts by viewModel.filterCounts.collectAsState()
+    val reminders by viewModel.reminders.collectAsState()
     val savedRemovalStates by viewModel.savedRemovalStates.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     val historyMap by viewModel.historyMap.collectAsState()
@@ -176,6 +178,10 @@ fun LibraryScreen(
     }
 
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { 3 })
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshReminderAirDates()
+    }
 
     LaunchedEffect(persistedLastTab) {
         if (!initialTabApplied && initialFilter == null) {
@@ -376,7 +382,7 @@ fun LibraryScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Vault",
+                                    text = "Library",
                                     style = if (windowDimensions.isCompactHeight) {
                                         LibraryTypography.pageHeadline.copy(fontSize = 26.sp, lineHeight = 32.sp)
                                     } else {
@@ -710,6 +716,23 @@ fun LibraryScreen(
                             onSelectSortOrder = { viewModel.setSortOrder(it) },
                             selectedFilter = selectedFilter,
                             onSelectFilter = { viewModel.selectFilter(it) },
+                            filterCounts = filterCounts,
+                            reminders = reminders,
+                            onRemoveReminder = { viewModel.removeReminder(it) },
+                            onReminderClick = { rem ->
+                                val remType = try {
+                                    MediaType.valueOf(rem.mediaType)
+                                } catch (_: Exception) {
+                                    MediaType.MOVIE
+                                }
+                                onMediaClick(rem.mediaId, remType, "tmdb")
+                            },
+                            onJumpToDownloads = {
+                                coroutineScope.launch {
+                                    if (reduceMotion) pagerState.scrollToPage(0)
+                                    else pagerState.animateScrollToPage(0)
+                                }
+                            },
                             isSelectionMode = isSelectionMode,
                             selectedIds = selectedItemIds,
                             onToggleSelect = { id ->
@@ -935,6 +958,10 @@ fun LibraryScreen(
             onDismiss = { showCreatePlaylistDialog = false },
             onConfirm = { name ->
                 viewModel.createPlaylist(name)
+                snackbarController.show("Created playlist \"$name\"")
+            },
+            onConfirmWithColor = { name, colorToken ->
+                viewModel.createPlaylist(name, colorToken)
                 snackbarController.show("Created playlist \"$name\"")
             },
             existingPlaylists = playlists,

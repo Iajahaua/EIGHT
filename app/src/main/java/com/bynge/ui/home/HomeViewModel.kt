@@ -77,6 +77,43 @@ class HomeViewModel(
     private val libraryRepository = LibraryRepository.getInstance(application)
     private val topTenRepository = com.bynge.data.repository.TopTenRepository.getInstance(application)
     private val preferencesRepository = com.bynge.data.preferences.PreferencesRepository.getInstance(application)
+    private val profileManager = com.bynge.data.profile.ProfileManager.getInstance(application)
+    private val reminderDao = com.bynge.data.local.AppDatabase.getInstance(application).reminderDao()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val remindedIds: StateFlow<Set<String>> = profileManager.activeProfile
+        .flatMapLatest { profile ->
+            reminderDao.observeForProfile(profile.id).map { list ->
+                list.map { it.mediaId }.toSet()
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    fun toggleReminder(item: MediaItem) {
+        viewModelScope.launch {
+            val profileId = profileManager.activeProfile.value.id
+            val id = com.bynge.data.local.ReminderEntity.buildId(profileId, item.type.name, item.id)
+            val existing = reminderDao.getById(id)
+            if (existing != null) {
+                reminderDao.deleteById(id)
+            } else {
+                val tmdbId = item.id.trim().removePrefix("tmdb:").removePrefix("tmdb/").toLongOrNull()
+                reminderDao.upsert(
+                    com.bynge.data.local.ReminderEntity(
+                        id = id,
+                        profileId = profileId,
+                        mediaId = item.id,
+                        tmdbId = tmdbId,
+                        mediaType = item.type.name,
+                        title = item.title,
+                        posterUrl = item.posterUrl,
+                        backdropUrl = item.backdropUrl,
+                        releaseDateIso = item.releaseDate
+                    )
+                )
+            }
+        }
+    }
     private val _pendingRemovalContinueWatchingIds = MutableStateFlow<Set<String>>(emptySet())
     private val _pendingClearContinueWatching = MutableStateFlow(false)
     private val _continueWatchingRemovalStates = MutableStateFlow<Map<String, ItemRemovalVisualState>>(emptyMap())

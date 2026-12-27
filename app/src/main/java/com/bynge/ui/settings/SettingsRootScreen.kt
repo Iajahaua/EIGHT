@@ -546,9 +546,9 @@ fun SettingsRootScreen(
                     val appVersionCaption = remember(context) {
                         try {
                             val ver = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
-                            "BYNGE v$ver"
+                            "EIGHT v$ver"
                         } catch (_: Exception) {
-                            "BYNGE"
+                            "EIGHT"
                         }
                     }
                     Box(

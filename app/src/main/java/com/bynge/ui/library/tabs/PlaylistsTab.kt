@@ -6,17 +6,21 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Text
@@ -192,6 +196,17 @@ fun PlaylistsTab(
  * - Title 15sp Medium white
  * - Subline 12sp tabular muted white
  */
+fun playlistFolderColor(colorToken: String): Color = when (colorToken.lowercase()) {
+    "indigo" -> Color(0xFF818CF8)
+    "violet" -> Color(0xFFA78BFA)
+    "rose" -> Color(0xFFFB7185)
+    "amber" -> Color(0xFFFBBF24)
+    "emerald" -> Color(0xFF34D399)
+    "sky" -> Color(0xFF38BDF8)
+    "teal" -> Color(0xFF2DD4BF)
+    else -> Color(0xFF94A3B8)
+}
+
 @Composable
 private fun StaggeredPlaylistTile(
     index: Int,
@@ -203,6 +218,7 @@ private fun StaggeredPlaylistTile(
     val posters = remember(playlist.items) {
         playlist.items.mapNotNull { it.posterUrl ?: it.backdropUrl }.take(4)
     }
+    val folderTint = remember(playlist.colorToken) { playlistFolderColor(playlist.colorToken) }
 
     Column(
         modifier = Modifier
@@ -233,17 +249,51 @@ private fun StaggeredPlaylistTile(
                 overlayAlpha = 0.28f,
                 modifier = Modifier.fillMaxSize()
             )
+            if (!playlist.isSystem) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(Dimens.spacing8)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(folderTint.copy(alpha = 0.22f))
+                        .border(1.dp, folderTint.copy(alpha = 0.65f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(folderTint)
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(Dimens.spacing8))
 
-        Text(
-            text = sanitizeTitle(playlist.title),
-            style = LibraryTypography.title15,
-            color = LibraryColors.TextWhite,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (!playlist.isSystem) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(folderTint)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = sanitizeTitle(playlist.title),
+                style = LibraryTypography.title15,
+                color = LibraryColors.TextWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Spacer(modifier = Modifier.height(Dimens.spacing2))
 

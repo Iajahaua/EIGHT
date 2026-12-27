@@ -223,7 +223,12 @@ class PlaylistRepository private constructor(private val context: Context) {
         )
     }
 
-    fun createPlaylist(title: String, initialItems: List<PlaylistItem> = emptyList(), syncToRemote: Boolean = true): Playlist {
+    fun createPlaylist(
+        title: String,
+        initialItems: List<PlaylistItem> = emptyList(),
+        syncToRemote: Boolean = true,
+        colorToken: String = "slate"
+    ): Playlist {
         val cleanTitle = title.replace('+', ' ').trim().ifBlank { "New Playlist" }
         val cleanedInitialItems = initialItems.map {
             it.copy(title = it.title.replace('+', ' ').trim(), episodeTitle = it.episodeTitle?.replace('+', ' ')?.trim())
@@ -234,7 +239,8 @@ class PlaylistRepository private constructor(private val context: Context) {
             title = cleanTitle,
             items = cleanedInitialItems,
             createdAt = now,
-            clientUpdatedAtMs = now
+            clientUpdatedAtMs = now,
+            colorToken = colorToken.trim().lowercase().ifBlank { "slate" }
         )
         updatePlaylistsState { current ->
             if (current.any { it.id == newPlaylist.id }) current else listOf(newPlaylist) + current
@@ -353,6 +359,29 @@ class PlaylistRepository private constructor(private val context: Context) {
                     }
                 }
                 com.bynge.data.sync.MediaSyncManager.getInstance(context).notifyPlaylistsChanged()
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun updatePlaylistColor(playlistId: String, colorToken: String) {
+        val cleanColor = colorToken.trim().lowercase().ifBlank { "slate" }
+        val now = System.currentTimeMillis()
+        updatePlaylistsState { list ->
+            list.map {
+                if (it.id == playlistId) {
+                    it.copy(colorToken = cleanColor, clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
+                } else it
+            }
+        }
+        scope.launch {
+            try {
+                jsonStore.update { diskList ->
+                    diskList.map {
+                        if (it.id == playlistId) {
+                            it.copy(colorToken = cleanColor, clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
+                        } else it
+                    }
+                }
             } catch (_: Exception) {}
         }
     }

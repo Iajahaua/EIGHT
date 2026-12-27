@@ -2022,7 +2022,7 @@ private fun OnboardingPage3Customize(
         ) {
             Box(modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                 OnboardingWhitePillButton(
-                    text = "Enter BYNGE",
+                    text = "Enter EIGHT",
                     isLoading = isSubmitting,
                     onClick = onEnterSanctuary,
                 )

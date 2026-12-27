@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -154,13 +155,68 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private val playlistRepository = PlaylistRepository.getInstance(application)
+    private val profileManager = com.bynge.data.profile.ProfileManager.getInstance(application)
+    private val reminderDao = com.bynge.data.local.AppDatabase.getInstance(application).reminderDao()
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val reminders: StateFlow<List<com.bynge.data.local.ReminderEntity>> =
+        profileManager.activeProfile
+            .flatMapLatest { profile ->
+                reminderDao.observeForProfile(profile.id)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val playlists: StateFlow<List<Playlist>> = playlistRepository.allPlaylists
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun createPlaylist(title: String) {
+    fun createPlaylist(title: String, colorToken: String = "slate") {
         viewModelScope.launch {
-            playlistRepository.createPlaylist(title)
+            playlistRepository.createPlaylist(title, colorToken = colorToken)
+        }
+    }
+
+    fun updatePlaylistColor(id: String, colorToken: String) {
+        viewModelScope.launch {
+            playlistRepository.updatePlaylistColor(id, colorToken)
+        }
+    }
+
+    fun removeReminder(id: String) {
+        viewModelScope.launch {
+            reminderDao.deleteById(id)
+        }
+    }
+
+    fun refreshReminderAirDates() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val profileId = profileManager.activeProfile.value.id
+            val current = reminderDao.getForProfile(profileId)
+            val now = System.currentTimeMillis()
+            val todayIso = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(now))
+            val sixHoursMs = 6L * 60L * 60L * 1000L
+            for (rem in current) {
+                if (now - rem.lastCheckedMs < sixHoursMs) continue
+                val tmdbId = rem.tmdbId ?: rem.mediaId.trim().removePrefix("tmdb:").removePrefix("tmdb/").toLongOrNull() ?: continue
+                val isTv = !rem.mediaType.equals("MOVIE", ignoreCase = true)
+                try {
+                    val meta = com.bynge.core.util.TmdbBridge.fetchEnrichedDetails(
+                        client = com.bynge.core.network.DohDns.metadataClient,
+                        tmdbId = tmdbId.toString(),
+                        isTv = isTv,
+                        providerName = "tmdb"
+                    )
+                    val resolvedDate = meta?.nextEpisodeAirDate?.takeIf { it.isNotBlank() && it >= todayIso }
+                        ?: rem.releaseDateIso
+                    reminderDao.updateAirDate(
+                        id = rem.id,
+                        releaseDateIso = resolvedDate,
+                        nextEpisodeLabel = rem.nextEpisodeLabel,
+                        checkedAtMs = now
+                    )
+                } catch (_: Exception) {
+                    // Best-effort refresh; keep existing cached air date.
+                }
+            }
         }
     }
 

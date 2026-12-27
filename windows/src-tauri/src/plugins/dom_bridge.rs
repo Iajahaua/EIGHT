@@ -304,10 +304,12 @@ fn single_matches_with_contains(el: &ElementRef<'_>, selector_str: &str) -> bool
     }
     for branch in split_top_level_commas(trimmed) {
         let (base_sel, needles) = extract_contains_filters(branch);
-        if let Ok(sel) = Selector::parse(&base_sel) {
-            if sel.matches(el) && matches_all_contains(el, &needles) {
-                return true;
-            }
+        let matched = match Selector::parse(&base_sel) {
+            Ok(sel) => sel.matches(el) && matches_all_contains(el, &needles),
+            Err(_) => false,
+        };
+        if matched {
+            return true;
         }
     }
     false

@@ -529,21 +529,22 @@ fn spawn_download_worker(
                     return Err("Paused/Cancelled".to_string());
                 }
 
-                let next = tokio::select! {
-                    item = stream.next() => item,
-                    _ = cancel_rx.wait_for(|&c| c) => {
-                        let _ = file.flush().await;
-                        drop(file);
-                        if !deleting.load(Ordering::SeqCst) {
-                            if let Ok(conn) = db_bg.conn.lock() {
-                                let _ = conn.execute(
-                                    "UPDATE downloads SET total_bytes = ?1, downloaded_bytes = ?2 WHERE id = ?3 AND status != 'COMPLETED'",
-                                    params![total.max(written) as i64, written as i64, item_id],
-                                );
-                            }
+                let next_opt = tokio::select! {
+                    item = stream.next() => Some(item),
+                    _ = cancel_rx.wait_for(|&c| c) => None,
+                };
+                let Some(next) = next_opt else {
+                    let _ = file.flush().await;
+                    drop(file);
+                    if !deleting.load(Ordering::SeqCst) {
+                        if let Ok(conn) = db_bg.conn.lock() {
+                            let _ = conn.execute(
+                                "UPDATE downloads SET total_bytes = ?1, downloaded_bytes = ?2 WHERE id = ?3 AND status != 'COMPLETED'",
+                                params![total.max(written) as i64, written as i64, item_id],
+                            );
                         }
-                        return Err("Paused/Cancelled".to_string());
                     }
+                    return Err("Paused/Cancelled".to_string());
                 };
                 let Some(chunk) = next else {
                     break;

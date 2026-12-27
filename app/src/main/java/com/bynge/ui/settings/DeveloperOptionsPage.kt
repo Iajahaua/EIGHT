@@ -695,7 +695,7 @@ fun DeveloperOptionsPage(
 
         OpenSettingsRow(
             title = "Custom TMDB API key",
-            subtitle = if (customTmdbKey.isNotBlank()) "\u2022\u2022\u2022\u2022\u2022\u2022${customTmdbKey.takeLast(4)}" else "Using built-in BYNGE TMDB key",
+            subtitle = if (customTmdbKey.isNotBlank()) "\u2022\u2022\u2022\u2022\u2022\u2022${customTmdbKey.takeLast(4)}" else "Using built-in EIGHT TMDB key",
             trailingContent = {
                 SettingsPillButton(
                     text = if (activeKeyEditor == "TMDB") "Close" else if (customTmdbKey.isNotBlank()) "Edit" else "Set key",
@@ -975,7 +975,7 @@ fun DeveloperOptionsPage(
             is BackupUiState.RestoreSuccess -> {
                 EuthopiarGlassDialog(
                     title = "Backup restored",
-                    message = "Configuration restored. Restart BYNGE to apply all changes.",
+                    message = "Configuration restored. Restart EIGHT to apply all changes.",
                     confirmText = "Restart now",
                     dismissText = "Later",
                     icon = ByngeIcons.CheckCircleOutline,

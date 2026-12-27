@@ -182,6 +182,8 @@ fun HeroCarousel(
     onBookmarkClick: (MediaItem) -> Unit,
     playbackMap: Map<String, PlaybackHistoryEntity> = emptyMap(),
     bookmarkedIds: Set<String> = emptySet(),
+    remindedIds: Set<String> = emptySet(),
+    onToggleReminder: ((MediaItem) -> Unit)? = null,
     modifier: Modifier = Modifier,
     pagerState: PagerState = rememberPagerState(
         initialPage = if (items.size > 1) (1000 / 2) * items.size else 0,
@@ -547,8 +549,50 @@ fun HeroCarousel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
                     ) {
+                        val isUpcoming = currentSlideItem.releaseStatus == com.bynge.core.model.ReleaseStatus.UPCOMING && onToggleReminder != null
+                        val isReminded = remindedIds.contains(currentSlideItem.id)
                         val playPressState = rememberLiquidPressState()
                         val playPressProgress = animateLiquidPressProgress(isPressed = playPressState.isPressed, enabled = true)
+                        if (isUpcoming) {
+                            Box(
+                                modifier = Modifier
+                                    .height(38.dp)
+                                    .then(if (playFocusRequester != null) Modifier.focusRequester(playFocusRequester) else Modifier)
+                                    .adaptiveGlassPressable(
+                                        pressState = playPressState,
+                                        enabled = true,
+                                        onClickLabel = if (isReminded) "Remove reminder for ${currentSlideItem.title}" else "Remind me about ${currentSlideItem.title}",
+                                        onClick = { onToggleReminder?.invoke(currentSlideItem) }
+                                    )
+                                    .tvFocusable(shape = ShapeFull)
+                                    .clip(ShapeFull)
+                                    .background(if (isReminded) EuthopiarColors.SurfaceSubtle else Color(0xFFF4F6FA))
+                                    .border(0.85.dp, if (isReminded) accent.copy(alpha = 0.55f) else Color(0xFFF4F6FA), ShapeFull)
+                                    .padding(horizontal = 18.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isReminded) LucideIcons.Check else LucideIcons.Clock,
+                                        contentDescription = null,
+                                        tint = if (isReminded) Color.White else Color(0xFF07080C),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (isReminded) "Reminded" else "Remind Me",
+                                        style = AppTypography.labelLarge.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isReminded) Color.White else Color(0xFF07080C)
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        } else {
                         Box(
                             modifier = Modifier
                                 .height(38.dp)
@@ -595,6 +639,7 @@ fun HeroCarousel(
                                     maxLines = 1
                                 )
                             }
+                        }
                         }
 
                         val savePressState = rememberLiquidPressState()

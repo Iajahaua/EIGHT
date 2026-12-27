@@ -499,7 +499,7 @@ fun IntegrationsSettingsPage(
 
                 OpenSettingsToggleRow(
                     title = "Plan to Watch",
-                    subtitle = "Two-way sync between your BYNGE watchlist and Simkl",
+                    subtitle = "Two-way sync between your EIGHT watchlist and Simkl",
                     checked = simklSyncWatchlist,
                     onCheckedChange = { viewModel.setSimklSyncWatchlist(it) },
                     hazeState = hazeState
@@ -575,7 +575,7 @@ fun IntegrationsSettingsPage(
 
                 OpenSettingsToggleRow(
                     title = "Watchlist two-way sync",
-                    subtitle = "Keep bookmarks synchronized between BYNGE and Trakt",
+                    subtitle = "Keep bookmarks synchronized between EIGHT and Trakt",
                     checked = traktSyncWatchlist,
                     onCheckedChange = { viewModel.setTraktSyncWatchlist(it) },
                     hazeState = hazeState

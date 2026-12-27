@@ -88,15 +88,28 @@ import kotlinx.coroutines.launch
  * - GPU-only slide, drag, and shake transforms (`graphicsLayer`)
  * - Honors [LocalUiBlurEnabled], [LocalAmoledMode], low-end RAM fallback, and [LocalReduceMotion]
  */
+private val PLAYLIST_COLOR_SWATCHES = listOf(
+    "slate" to Color(0xFF94A3B8),
+    "indigo" to Color(0xFF818CF8),
+    "violet" to Color(0xFFA78BFA),
+    "rose" to Color(0xFFFB7185),
+    "amber" to Color(0xFFFBBF24),
+    "emerald" to Color(0xFF34D399),
+    "sky" to Color(0xFF38BDF8),
+    "teal" to Color(0xFF2DD4BF)
+)
+
 @Composable
 fun CreatePlaylistDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
     existingPlaylists: List<Playlist> = emptyList(),
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null
+    hazeState: HazeState? = null,
+    onConfirmWithColor: ((String, String) -> Unit)? = null
 ) {
     var title by remember { mutableStateOf("") }
+    var selectedColorToken by remember { mutableStateOf("slate") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
     val reduceMotion = LocalReduceMotion.current
@@ -383,6 +396,53 @@ fun CreatePlaylistDialog(
                     )
                 }
 
+                Spacer(modifier = Modifier.height(Dimens.spacing16))
+
+                Text(
+                    text = "Folder color",
+                    style = AppGlassTypography.caption.copy(
+                        fontSize = 11.5.sp,
+                        color = EuthopiarColors.TextWhite54
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacing8))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PLAYLIST_COLOR_SWATCHES.forEach { (token, swatchColor) ->
+                        val isSelected = selectedColorToken == token
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(swatchColor.copy(alpha = if (isSelected) 0.24f else 0.12f))
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) swatchColor else swatchColor.copy(alpha = 0.35f),
+                                    shape = CircleShape
+                                )
+                                .pressable(
+                                    scaleDown = EuthopiarMotionTokens.PressScaleCompact,
+                                    role = Role.RadioButton,
+                                    onClickLabel = "$token folder color",
+                                    onClick = { selectedColorToken = token }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(if (isSelected) 16.dp else 12.dp)
+                                    .clip(CircleShape)
+                                    .background(swatchColor)
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(Dimens.spacing20))
 
                 // Primary Action Button: 48dp Solid White Pill with press recoil
@@ -403,7 +463,11 @@ fun CreatePlaylistDialog(
                                     triggerShake()
                                 } else {
                                     dismissWithAnim {
-                                        onConfirm(trimmed)
+                                        if (onConfirmWithColor != null) {
+                                            onConfirmWithColor(trimmed, selectedColorToken)
+                                        } else {
+                                            onConfirm(trimmed)
+                                        }
                                     }
                                 }
                             }

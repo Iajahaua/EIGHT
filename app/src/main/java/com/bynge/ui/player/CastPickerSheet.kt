@@ -221,7 +221,7 @@ fun CastPickerSheet(
 
             // Section 1: Euthopiar TV Companion Handoff
             Text(
-                text = "BYNGE TV Companion",
+                text = "EIGHT TV Companion",
                 style = AppGlassTypography.sectionLabel,
                 modifier = Modifier.padding(bottom = Dimens.spacing8)
             )
@@ -230,7 +230,7 @@ fun CastPickerSheet(
             if (pairedTv != null) {
                 val effectiveHandoff = handoffContext ?: TvHandoffPayload(
                     mediaId = mediaTitle.ifBlank { "direct_stream" },
-                    title = mediaTitle.ifBlank { "BYNGE Stream" },
+                    title = mediaTitle.ifBlank { "EIGHT Stream" },
                     mediaType = "MOVIE",
                     streamUrl = streamSource?.url,
                     streamHeaders = streamSource?.headers ?: emptyMap(),
@@ -492,7 +492,7 @@ fun CastPickerSheet(
                             .playerPressable(
                                 pressState = remotePressState,
                                 role = Role.Button,
-                                onClickLabel = "Pair or connect to BYNGE TV",
+                                onClickLabel = "Pair or connect to EIGHT TV",
                                 onClick = { onOpenTvRemote(null) }
                             )
                             .videoOverlayGlass(
@@ -517,7 +517,7 @@ fun CastPickerSheet(
                             Spacer(modifier = Modifier.width(Dimens.spacing12))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Pair or open BYNGE TV remote",
+                                    text = "Pair or open EIGHT TV remote",
                                     style = PlayerTokens.RowTitle.copy(fontSize = 14.sp),
                                     color = Color.White,
                                     maxLines = 1,

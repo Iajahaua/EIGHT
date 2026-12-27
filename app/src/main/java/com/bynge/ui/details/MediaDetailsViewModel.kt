@@ -58,9 +58,12 @@ class MediaDetailsViewModel(
 
     private val libraryRepository = LibraryRepository.getInstance(application)
     private val playlistRepository = com.bynge.data.repository.PlaylistRepository.getInstance(application)
+    private val profileManager = com.bynge.data.profile.ProfileManager.getInstance(application)
+    private val reminderDao = com.bynge.data.local.AppDatabase.getInstance(application).reminderDao()
     private var watchlistObserverJob: Job? = null
     private var playlistObserverJob: Job? = null
     private var playbackObserverJob: Job? = null
+    private var reminderObserverJob: Job? = null
 
     private val _uiState = MutableStateFlow<MediaDetailsUiState>(MediaDetailsUiState.Loading())
     val uiState: StateFlow<MediaDetailsUiState> = _uiState.asStateFlow()
@@ -83,6 +86,44 @@ class MediaDetailsViewModel(
 
     private val _isInPlaylist = MutableStateFlow(false)
     val isInPlaylist: StateFlow<Boolean> = _isInPlaylist.asStateFlow()
+
+    private val _isReminded = MutableStateFlow(false)
+    val isReminded: StateFlow<Boolean> = _isReminded.asStateFlow()
+
+    fun toggleReminder(detail: MediaDetail, releaseDateIso: String? = null, nextEpisodeLabel: String? = null) {
+        viewModelScope.launch {
+            val profileId = profileManager.activeProfile.value.id
+            val id = com.bynge.data.local.ReminderEntity.buildId(profileId, detail.type.name, detail.id)
+            val existing = reminderDao.getById(id)
+            if (existing != null) {
+                reminderDao.deleteById(id)
+            } else {
+                val tmdbId = detail.id.trim().removePrefix("tmdb:").removePrefix("tmdb/").toLongOrNull()
+                val todayIso = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                val nextEp = detail.episodes.firstOrNull { ep ->
+                    val air = ep.airDate?.take(10)
+                    air != null && air >= todayIso
+                }
+                val resolvedDate = releaseDateIso ?: nextEp?.airDate?.take(10)
+                    ?: detail.year?.let { "$it-01-01" }
+                val resolvedLabel = nextEpisodeLabel ?: nextEp?.let { "S${it.seasonNumber}:E${it.episodeNumber}" }
+                reminderDao.upsert(
+                    com.bynge.data.local.ReminderEntity(
+                        id = id,
+                        profileId = profileId,
+                        mediaId = detail.id,
+                        tmdbId = tmdbId,
+                        mediaType = detail.type.name,
+                        title = detail.title,
+                        posterUrl = detail.posterUrl,
+                        backdropUrl = detail.backdropUrl,
+                        releaseDateIso = resolvedDate,
+                        nextEpisodeLabel = resolvedLabel
+                    )
+                )
+            }
+        }
+    }
 
     private val _latestPlayback = MutableStateFlow<PlaybackHistoryEntity?>(null)
     val latestPlayback: StateFlow<PlaybackHistoryEntity?> = _latestPlayback.asStateFlow()
@@ -125,6 +166,7 @@ class MediaDetailsViewModel(
     private var hasUserManuallySelectedSeason = false
     private val loadingSeasons = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun loadDetails(
         mediaId: String,
         provider: String? = null,
@@ -151,6 +193,15 @@ class MediaDetailsViewModel(
         playlistObserverJob = viewModelScope.launch {
             playlistRepository.userPlaylists.collect { playlists ->
                 _isInPlaylist.value = playlists.any { pl -> pl.items.any { it.mediaId == mediaId } }
+            }
+        }
+
+        reminderObserverJob?.cancel()
+        reminderObserverJob = viewModelScope.launch {
+            profileManager.activeProfile.flatMapLatest { profile ->
+                reminderDao.observeForProfile(profile.id)
+            }.collect { list ->
+                _isReminded.value = list.any { it.mediaId == mediaId }
             }
         }
 

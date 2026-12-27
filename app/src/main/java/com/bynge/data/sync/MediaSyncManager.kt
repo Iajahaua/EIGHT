@@ -952,11 +952,20 @@ class MediaSyncManager private constructor(
             }
         }
 
+        var syncError: String? = null
         if ((removeMovies.isNotEmpty() || removeShows.isNotEmpty()) && isTraktSessionStillValid(traktGen)) {
-            traktClient.removeFromWatchlist(
-                activeToken,
-                TraktSyncItemsPayload(movies = removeMovies, shows = removeShows)
-            )
+            val (nextTok, removeRes) = withTraktTokenRetry(activeToken) { t ->
+                traktClient.removeFromWatchlist(
+                    t,
+                    TraktSyncItemsPayload(movies = removeMovies, shows = removeShows)
+                )
+            }
+            activeToken = nextTok
+            if (removeRes.isFailure) {
+                val msg = removeRes.exceptionOrNull()?.message ?: "Failed to remove items from Trakt watchlist"
+                Log.w(TAG, msg)
+                syncError = msg
+            }
         }
 
         val remoteTmdbIds = remoteItems.mapNotNull { it.movie?.ids?.tmdb ?: it.show?.ids?.tmdb }
@@ -1004,12 +1013,15 @@ class MediaSyncManager private constructor(
 
         if ((unsyncedMovies.isNotEmpty() || unsyncedShows.isNotEmpty()) && isTraktSessionStillValid(traktGen)) {
             val payload = TraktSyncItemsPayload(movies = unsyncedMovies, shows = unsyncedShows)
-            val (_, pushRes) = withTraktTokenRetry(activeToken) { t -> traktClient.addToWatchlist(t, payload) }
+            val (nextTok, pushRes) = withTraktTokenRetry(activeToken) { t -> traktClient.addToWatchlist(t, payload) }
+            activeToken = nextTok
             if (pushRes.isFailure) {
-                Log.w(TAG, "Failed to push local watchlist to Trakt: ${pushRes.exceptionOrNull()?.message}")
+                val msg = pushRes.exceptionOrNull()?.message ?: "Failed to push local watchlist to Trakt"
+                Log.w(TAG, msg)
+                if (syncError == null) syncError = msg
             }
         }
-        return SubSyncOutcome(didMutateLocal = mutated, activeToken = activeToken)
+        return SubSyncOutcome(didMutateLocal = mutated, error = syncError, activeToken = activeToken)
     }
 
     /* -------------------------------------------------------------------------- */
@@ -1293,6 +1305,7 @@ class MediaSyncManager private constructor(
         val allLocalHistory = playbackHistoryDao.getAllHistoryIncludingDeleted(profileId)
 
         var mutated = false
+        var syncError: String? = null
         val remoteMatchedKeys = mutableSetOf<String>()
 
         for (item in remoteProgress) {
@@ -1331,7 +1344,13 @@ class MediaSyncManager private constructor(
                 ) {
                     TrackerReconciliationPolicy.PlaybackPullAction.SKIP_LOCAL_DELETED_OR_DISMISSED -> {
                         if (item.id > 0L && isTraktSessionStillValid(traktGen)) {
-                            traktClient.removePlayback(activeToken, item.id)
+                            val (nextTok, remRes) = withTraktTokenRetry(activeToken) { t ->
+                                traktClient.removePlayback(t, item.id)
+                            }
+                            activeToken = nextTok
+                            if (remRes.isFailure && syncError == null) {
+                                syncError = remRes.exceptionOrNull()?.message ?: "Failed to clear Trakt episode playback"
+                            }
                         }
                     }
                     TrackerReconciliationPolicy.PlaybackPullAction.SKIP_LOCAL_NEWER_OR_COMPLETED -> {
@@ -1418,7 +1437,13 @@ class MediaSyncManager private constructor(
                 ) {
                     TrackerReconciliationPolicy.PlaybackPullAction.SKIP_LOCAL_DELETED_OR_DISMISSED -> {
                         if (item.id > 0L && isTraktSessionStillValid(traktGen)) {
-                            traktClient.removePlayback(activeToken, item.id)
+                            val (nextTok, remRes) = withTraktTokenRetry(activeToken) { t ->
+                                traktClient.removePlayback(t, item.id)
+                            }
+                            activeToken = nextTok
+                            if (remRes.isFailure && syncError == null) {
+                                syncError = remRes.exceptionOrNull()?.message ?: "Failed to clear Trakt episode playback"
+                            }
                         }
                     }
                     TrackerReconciliationPolicy.PlaybackPullAction.SKIP_LOCAL_NEWER_OR_COMPLETED -> {
@@ -1538,12 +1563,17 @@ class MediaSyncManager private constructor(
                     progress = progressPercent
                 )
             }
-            val (nextTok, _) = withTraktTokenRetry(activeToken) { t ->
+            val (nextTok, scrobbleRes) = withTraktTokenRetry(activeToken) { t ->
                 traktClient.scrobble("pause", t, scrobbleBody)
             }
             activeToken = nextTok
+            if (scrobbleRes.isFailure && syncError == null) {
+                val msg = scrobbleRes.exceptionOrNull()?.message ?: "Failed to push playback progress to Trakt"
+                Log.w(TAG, msg)
+                syncError = msg
+            }
         }
-        return SubSyncOutcome(didMutateLocal = mutated, activeToken = activeToken)
+        return SubSyncOutcome(didMutateLocal = mutated, error = syncError, activeToken = activeToken)
     }
 
     /* -------------------------------------------------------------------------- */
@@ -1557,7 +1587,9 @@ class MediaSyncManager private constructor(
     ): SubSyncOutcome {
         val result = simklClient.getAllItems(token, "watching")
         if (result.isFailure) {
-            return SubSyncOutcome()
+            val msg = result.exceptionOrNull()?.message ?: "Failed to fetch Simkl watching progress"
+            Log.w(TAG, msg)
+            return SubSyncOutcome(error = msg)
         }
         if (!isSimklSessionStillValid(simklGen)) return SubSyncOutcome()
 
@@ -1717,18 +1749,26 @@ class MediaSyncManager private constructor(
         profileId: String,
         traktGen: Long
     ): SubSyncOutcome {
-        val (initialToken, result) = withTraktTokenRetry(token) { t ->
-            traktClient.getHistory(t, page = 1, limit = 100)
-        }
-        var activeToken = initialToken
-        if (result.isFailure) {
-            val msg = result.exceptionOrNull()?.message ?: "Failed to fetch Trakt history"
-            Log.w(TAG, msg)
-            return SubSyncOutcome(error = msg, activeToken = activeToken)
+        var activeToken = token
+        val pageLimit = 100
+        val maxPages = 20
+        val historyItems = mutableListOf<TraktHistoryItem>()
+        for (page in 1..maxPages) {
+            if (!isTraktSessionStillValid(traktGen)) return SubSyncOutcome(activeToken = activeToken)
+            val (nextToken, result) = withTraktTokenRetry(activeToken) { t ->
+                traktClient.getHistory(t, page = page, limit = pageLimit)
+            }
+            activeToken = nextToken
+            if (result.isFailure) {
+                val msg = result.exceptionOrNull()?.message ?: "Failed to fetch Trakt history (page $page)"
+                Log.w(TAG, msg)
+                return SubSyncOutcome(error = msg, activeToken = activeToken)
+            }
+            val pageItems = result.getOrNull().orEmpty()
+            historyItems.addAll(pageItems)
+            if (pageItems.size < pageLimit) break
         }
         if (!isTraktSessionStillValid(traktGen)) return SubSyncOutcome(activeToken = activeToken)
-
-        val historyItems = result.getOrNull() ?: emptyList()
         val allLocalHistory = playbackHistoryDao.getAllHistoryIncludingDeleted(profileId)
         val allLocalWatchlist = watchlistDao.getAllWatchlistIncludingDeleted(profileId)
         val localWatchlistMap = allLocalWatchlist.associateBy { it.mediaId }
@@ -1930,13 +1970,19 @@ class MediaSyncManager private constructor(
             )
         } + wholeShowTargets
 
+        var syncError: String? = null
         if ((unsyncedMovies.isNotEmpty() || historyShows.isNotEmpty()) && isTraktSessionStillValid(traktGen)) {
-            val (nextTok, _) = withTraktTokenRetry(activeToken) { t ->
+            val (nextTok, pushRes) = withTraktTokenRetry(activeToken) { t ->
                 traktClient.addHistoryItems(t, TraktHistoryPayload(movies = unsyncedMovies, shows = historyShows))
             }
             activeToken = nextTok
+            if (pushRes.isFailure) {
+                val msg = pushRes.exceptionOrNull()?.message ?: "Failed to push watch history to Trakt"
+                Log.w(TAG, msg)
+                syncError = msg
+            }
         }
-        return SubSyncOutcome(didMutateLocal = mutated, activeToken = activeToken)
+        return SubSyncOutcome(didMutateLocal = mutated, error = syncError, activeToken = activeToken)
     }
 
     /* -------------------------------------------------------------------------- */
@@ -2248,6 +2294,7 @@ class MediaSyncManager private constructor(
         if (!isTraktSessionStillValid(traktGen)) return SubSyncOutcome(activeToken = activeToken)
 
         var mutated = false
+        var syncError: String? = null
         val remoteLists = (listsResult.getOrNull() ?: emptyList()).toMutableList()
 
         for (list in remoteLists) {
@@ -2259,7 +2306,12 @@ class MediaSyncManager private constructor(
                 traktClient.getListItems(t, list.ids.slug)
             }
             activeToken = nextTok
-            if (itemsResult.isFailure) continue
+            if (itemsResult.isFailure) {
+                val msg = itemsResult.exceptionOrNull()?.message ?: "Failed to fetch Trakt list '${list.name}'"
+                Log.w(TAG, msg)
+                if (syncError == null) syncError = msg
+                continue
+            }
 
             val items = itemsResult.getOrNull() ?: emptyList()
             val playlistItems = items.mapNotNull { traktItem ->
@@ -2373,9 +2425,15 @@ class MediaSyncManager private constructor(
 
             var remoteList = remoteLists.find { it.name.equals(localPl.title, ignoreCase = true) }
             if (remoteList == null) {
-                remoteList = createTraktUserList(activeToken, localPl.title)
+                val (createTok, createRes) = withTraktTokenRetry(activeToken) { t ->
+                    createTraktUserList(t, localPl.title)
+                }
+                activeToken = createTok
+                remoteList = createRes.getOrNull()
                 if (remoteList != null) {
                     remoteLists.add(remoteList)
+                } else if (syncError == null) {
+                    syncError = createRes.exceptionOrNull()?.message ?: "Failed to create Trakt list '${localPl.title}'"
                 }
             }
 
@@ -2384,6 +2442,12 @@ class MediaSyncManager private constructor(
                 traktClient.getListItems(t, slug)
             }
             activeToken = tok2
+            if (existingRemoteRes.isFailure) {
+                if (syncError == null) {
+                    syncError = existingRemoteRes.exceptionOrNull()?.message ?: "Failed to fetch items for Trakt list '${localPl.title}'"
+                }
+                continue
+            }
             val existingRemoteItems = existingRemoteRes.getOrNull() ?: emptyList()
             val remoteTmdbIds = existingRemoteItems.mapNotNull { it.movie?.ids?.tmdb ?: it.show?.ids?.tmdb }.map { it.toString() }.toSet()
             val remoteImdbIds = existingRemoteItems.mapNotNull { it.movie?.ids?.imdb ?: it.show?.ids?.imdb }.toSet()
@@ -2408,21 +2472,27 @@ class MediaSyncManager private constructor(
             }
 
             if ((moviesToPush.isNotEmpty() || showsToPush.isNotEmpty()) && isTraktSessionStillValid(traktGen)) {
-                addItemsToTraktUserList(
-                    token = activeToken,
-                    listSlug = slug,
-                    payload = TraktSyncItemsPayload(movies = moviesToPush, shows = showsToPush)
-                )
+                val (pushTok, pushRes) = withTraktTokenRetry(activeToken) { t ->
+                    addItemsToTraktUserList(
+                        token = t,
+                        listSlug = slug,
+                        payload = TraktSyncItemsPayload(movies = moviesToPush, shows = showsToPush)
+                    )
+                }
+                activeToken = pushTok
+                if (pushRes.isFailure && syncError == null) {
+                    syncError = pushRes.exceptionOrNull()?.message ?: "Failed to push items to Trakt list '${localPl.title}'"
+                }
             }
         }
-        return SubSyncOutcome(didMutateLocal = mutated, activeToken = activeToken)
+        return SubSyncOutcome(didMutateLocal = mutated, error = syncError, activeToken = activeToken)
     }
 
-    private suspend fun createTraktUserList(token: String, name: String): TraktCustomList? = withContext(Dispatchers.IO) {
+    private suspend fun createTraktUserList(token: String, name: String): Result<TraktCustomList> = withContext(Dispatchers.IO) {
         try {
             val bodyJson = JSONObject().apply {
                 put("name", name)
-                put("description", "Synced from Euthopiar")
+                put("description", "Synced from EIGHT")
                 put("privacy", "private")
                 put("display_numbers", false)
                 put("allow_comments", false)
@@ -2440,15 +2510,16 @@ class MediaSyncManager private constructor(
             httpClient.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful || resp.code == 201) {
                     val raw = resp.body?.string().orEmpty()
-                    json.decodeFromString<TraktCustomList>(raw)
+                    Result.success(json.decodeFromString<TraktCustomList>(raw))
                 } else {
-                    Log.w(TAG, "Failed to create Trakt list '$name': HTTP ${resp.code}")
-                    null
+                    val msg = "Failed to create Trakt list '$name': HTTP ${resp.code}"
+                    Log.w(TAG, msg)
+                    Result.failure(Exception(msg))
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Error creating Trakt list '$name'", e)
-            null
+            Result.failure(e)
         }
     }
 
@@ -2456,7 +2527,7 @@ class MediaSyncManager private constructor(
         token: String,
         listSlug: String,
         payload: TraktSyncItemsPayload
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
                 .url("${TraktClient.BASE_URL}/users/me/lists/$listSlug/items")
@@ -2468,11 +2539,17 @@ class MediaSyncManager private constructor(
                 .build()
 
             httpClient.newCall(req).execute().use { resp ->
-                resp.isSuccessful || resp.code == 201
+                if (resp.isSuccessful || resp.code == 201) {
+                    Result.success(Unit)
+                } else {
+                    val msg = "Failed to push items to Trakt list '$listSlug': HTTP ${resp.code}"
+                    Log.w(TAG, msg)
+                    Result.failure(Exception(msg))
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Error pushing items to Trakt list '$listSlug'", e)
-            false
+            Result.failure(e)
         }
     }
 
