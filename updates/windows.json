@@ -3,10 +3,10 @@
   "tagName": "win-v2.0.0",
   "versionName": "2.0.0",
   "releaseTitle": "EIGHT Windows v2.0.0 — Desktop Cinema Edition",
-  "publishedAt": "2026-12-27T00:00:00Z",
+  "publishedAt": "2026-12-27T09:09:23Z",
   "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/win-v2.0.0/EIGHT-Setup-win-v2.0.0-x64.exe",
-  "sizeBytes": 0,
-  "sha256": "",
+  "sizeBytes": 46348282,
+  "sha256": "c5451b0fae8bd07ed6da33230a23ccd6aecabeec9715ad8e17ff457291ed38dd",
   "isPrerelease": false,
   "summary": "Major v2.0 desktop release with EIGHT Monochrome Blade UI, dedicated desktop player controls, API-free instant updates, Backup v4 sync, and QuickJS/libmpv fixes.",
   "changes": {

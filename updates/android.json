@@ -3,10 +3,10 @@
   "tagName": "v2.0.0",
   "versionName": "2.0.0",
   "releaseTitle": "EIGHT v2.0.0 — Obsidian Monochrome Redesign",
-  "publishedAt": "2026-12-27T00:00:00Z",
+  "publishedAt": "2026-12-27T08:51:46Z",
   "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/v2.0.0/EIGHT-v2.0.0.apk",
-  "sizeBytes": 0,
-  "sha256": "",
+  "sizeBytes": 13459420,
+  "sha256": "ec4dd735a5fd3584de8da671ab1dbb8edea57d14fad3cb8af3f7d01701de5b24",
   "isPrerelease": false,
   "summary": "A ground-up redesign introducing the EIGHT brand, instant API-free updates, true IMAX editions, reminders, and major reliability and security upgrades.",
   "changes": {
