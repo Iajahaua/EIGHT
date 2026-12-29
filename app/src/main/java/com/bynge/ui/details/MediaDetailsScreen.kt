@@ -2793,7 +2793,7 @@ private fun DetailsActionRow(
 
     Column(modifier = Modifier.fillMaxWidth()) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val ctaShape = RoundedCornerShape(10.dp)
+        val ctaShape = CircleShape
         val tightWithImax = hasRealImax && !isUnreleased && maxWidth < 380.dp
         val iconBtnSize = if (tightWithImax) 36.dp else 40.dp
         val rowGap = if (tightWithImax) 6.dp else 8.dp

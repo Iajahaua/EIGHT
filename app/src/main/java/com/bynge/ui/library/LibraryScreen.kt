@@ -729,7 +729,7 @@ fun LibraryScreen(
                             LazyColumn(
                                 state = dashboardListState,
                                 contentPadding = PaddingValues(
-                                    bottom = navLayout.recommendedBottomContentPadding
+                                    bottom = navLayout.recommendedBottomContentPadding + 16.dp
                                 ),
                                 modifier = Modifier
                                     .fillMaxSize()

@@ -101,7 +101,8 @@ export function UniverseTrackerScreen({
   const totalEntriesCount = UNIVERSES.reduce((a, u) => a + u.entries.length, 0);
 
   return (
-    <div className="h-full overflow-y-auto px-7 pt-6 pb-28 space-y-6 max-w-[1040px]">
+    <div className="h-full overflow-y-auto px-8 pt-6 pb-28">
+      <div className="max-w-[1280px] mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
@@ -130,7 +131,7 @@ export function UniverseTrackerScreen({
       </div>
 
       {/* Horizontal Franchise Selector Deck */}
-      <div className="flex items-stretch gap-3 overflow-x-auto pb-2">
+      <div className="flex items-stretch gap-3 overflow-x-auto pb-2 snap-x">
         {visibleUniverses.map((u) => {
           const done = u.entries.filter((e) => completedIds.has(e.id)).length;
           const active = activeUniverse?.id === u.id;
@@ -259,6 +260,7 @@ export function UniverseTrackerScreen({
           </div>
         </GlassSurface>
       )}
+      </div>
     </div>
   );
 }

@@ -122,41 +122,32 @@ private fun DrawerRadioRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val rowShape = RoundedCornerShape(10.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = Dimens.spacing16, vertical = 2.dp)
             .heightIn(min = 42.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(rowShape)
+            .background(
+                color = if (isSelected) Color(0xFF141821) else Color.Transparent,
+                shape = rowShape
+            )
+            .border(
+                width = if (isSelected) 1.dp else 0.dp,
+                color = if (isSelected) Color.White.copy(alpha = 0.14f) else Color.Transparent,
+                shape = rowShape
+            )
             .clickable(
                 role = Role.RadioButton,
                 onClickLabel = label,
                 onClick = onClick
             )
-            .tvFocusable(shape = RoundedCornerShape(8.dp))
-            .padding(horizontal = Dimens.spacing20, vertical = 6.dp),
+            .tvFocusable(shape = rowShape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(18.dp)
-                .border(
-                    width = if (isSelected) 1.5.dp else 1.2.dp,
-                    color = if (isSelected) DrawerOpticalWhite else Color.White.copy(alpha = 0.44f),
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(DrawerOpticalWhite)
-                )
-            }
-        }
-
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
@@ -164,7 +155,7 @@ private fun DrawerRadioRow(
                     fontFamily = AppFontFamily,
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
-                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) DrawerOpticalWhite else Color.White.copy(alpha = 0.78f)
                 ),
                 maxLines = 1,
@@ -184,6 +175,16 @@ private fun DrawerRadioRow(
                 )
             }
         }
+
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .border(
+                    width = if (isSelected) 5.dp else 1.5.dp,
+                    color = if (isSelected) DrawerOpticalWhite else Color.White.copy(alpha = 0.36f),
+                    shape = CircleShape
+                )
+        )
     }
 }
 
