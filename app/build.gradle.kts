@@ -74,6 +74,11 @@ android {
             it.systemProperty("robolectric.sqliteMode", "NATIVE")
             it.maxHeapSize = "2048m"
             it.forkEvery = 4
+            it.testLogging {
+                events("started", "failed", "skipped")
+                showExceptions = true
+                showStackTraces = true
+            }
             it.jvmArgs(
                 "--add-opens=java.base/java.lang=ALL-UNNAMED",
                 "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",

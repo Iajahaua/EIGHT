@@ -76,6 +76,7 @@ jobs:
           done
 
       - name: Run Android Unit Tests
+        timeout-minutes: 18
         run: |
           ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest --no-daemon \
             -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
