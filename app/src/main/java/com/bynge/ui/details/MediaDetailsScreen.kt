@@ -308,7 +308,8 @@ private fun isMediaUnreleased(detail: MediaDetail, todayIso: String, currentYear
     ) {
         return true
     }
-    if (detail.year != null && detail.year > currentYear) return true
+    val detailYear = detail.year
+    if (detailYear != null && detailYear > currentYear) return true
     if (detail.episodes.isNotEmpty()) {
         val dated = detail.episodes.mapNotNull { it.airDate?.take(10)?.takeIf(String::isNotBlank) }
         if (dated.isNotEmpty() && dated.all { it > todayIso }) return true
