@@ -1,35 +1,31 @@
 {
   "platform": "windows",
-  "tagName": "win-v2.0.0",
-  "versionName": "2.0.0",
-  "releaseTitle": "EIGHT Windows v2.0.0 — Desktop Cinema Edition",
-  "publishedAt": "2026-12-27T09:09:23Z",
-  "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/win-v2.0.0/EIGHT-Setup-win-v2.0.0-x64.exe",
-  "sizeBytes": 46348282,
-  "sha256": "c5451b0fae8bd07ed6da33230a23ccd6aecabeec9715ad8e17ff457291ed38dd",
+  "tagName": "win-v2.1.0",
+  "versionName": "2.1.0",
+  "releaseTitle": "EIGHT Windows v2.1.0 — Playback & Plugin Stability",
+  "publishedAt": "2026-12-29T08:18:15Z",
+  "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/win-v2.1.0/EIGHT-Setup-win-v2.1.0-x64.exe",
+  "sizeBytes": 46628181,
+  "sha256": "2236dab3729973c0bddfda060cc5d088e885765160b57bf728f65a4357288448",
   "isPrerelease": false,
-  "summary": "Major v2.0 desktop release with EIGHT Monochrome Blade UI, dedicated desktop player controls, API-free instant updates, Backup v4 sync, and QuickJS/libmpv fixes.",
+  "summary": "Windows desktop stability and polish update with bundled Poppins typography, libmpv GPU backend fallback, plugin redirect/install fixes, playback race fixes, and complete EIGHT/Library rebranding.",
   "changes": {
     "added": [
-      "Unified 52px top navigation bar with keyboard shortcuts (Ctrl+1..5, Ctrl+K) and hero overlay",
-      "Desktop-native player HUD with floating glass capsule, SeekPreviewCard, StatsOsd (Shift+S), PiP, and horizontal Episodes drawer",
-      "API-free public updater with SHA-256 checksum verification and structured changelog modal",
-      "Cross-addon plugin search, Remind Me & Upcoming release tracker, and 8 colored Library folders"
+      "Bundled Poppins display typography (Regular, Medium, SemiBold, Bold) for desktop headings and titles",
+      "libmpv rendering backend fallback chain (gpu-next/d3d11 -> gpu/d3d11 -> gpu/auto -> gpu/opengl) for broad GPU/driver compatibility",
+      "Image load error fallbacks on PosterCard and BackdropCard so failed artwork never shows broken icons"
     ],
     "improved": [
-      "Details screen redesigned with underline tabs, sticky TV season sidebar, and dynamic real IMAX Edition button",
-      "Faster bundle startup with Vite code-splitting and stripped JS code from plugins list IPC",
-      "Backup v4 (.eight) restore confirmation dialog showing profile, saved, history, and preference counts"
+      "Completed remaining user-visible BYNGE/Euthopiar/Vault to EIGHT/Library branding across Splash, TopHeaderBar, nav bar, settings, walkthrough, and modals"
     ],
     "fixed": [
-      "Removed fake IMAX 1.90:1 aspect ratio crop/stretch options from player controls and sheets",
-      "Fixed subtitle-off persistence race, Debrid/P2P manual source switching, and .mpd download blocking",
-      "Fixed non-ASCII search year slicing, missing playlist/reminder backup sync, and current-PIN validation prompt"
+      "Fixed HTTP redirect handling in plugin runtime by stripping stale Host, Content-Length, and Content-Type headers on redirects",
+      "Fixed plugin repo installer silently succeeding when every script download fails",
+      "Fixed session generation, fullscreen geometry capture, and subtitle-off race conditions in libmpv player",
+      "Fixed auto-stream resolver hanging on plugin list errors"
     ],
     "security": [
-      "Mandatory SHA-256 verification and strict HTTPS host allowlist for downloaded installers",
-      "DNS rebinding protection inside DoH resolver, strict CSP, and proxy token authentication",
-      "Automatic secret, cookie, bearer token, and PIN-hash stripping across backups"
+      "Maintained strict HTTPS allowlist, SHA-256 installer verification, SSRF guards, and secret-free backups"
     ]
   }
 }

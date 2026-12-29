@@ -1,35 +1,35 @@
 {
   "platform": "android",
-  "tagName": "v2.0.0",
-  "versionName": "2.0.0",
-  "releaseTitle": "EIGHT v2.0.0 — Obsidian Monochrome Redesign",
-  "publishedAt": "2026-12-27T08:51:46Z",
-  "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/v2.0.0/EIGHT-v2.0.0.apk",
-  "sizeBytes": 13459420,
-  "sha256": "ec4dd735a5fd3584de8da671ab1dbb8edea57d14fad3cb8af3f7d01701de5b24",
+  "tagName": "v2.1.0",
+  "versionName": "2.1.0",
+  "releaseTitle": "EIGHT v2.1.0 — Full UI Rebuild & Runtime Fixes",
+  "publishedAt": "2026-12-29T08:04:24Z",
+  "downloadUrl": "https://github.com/Iajahaua/EIGHT/releases/download/v2.1.0/EIGHT-v2.1.0.apk",
+  "sizeBytes": 15567516,
+  "sha256": "e0a50dea0c3d051303368977611f97aba239cc2b4190b2fe5f6a532bab8deee9",
   "isPrerelease": false,
-  "summary": "A ground-up redesign introducing the EIGHT brand, instant API-free updates, true IMAX editions, reminders, and major reliability and security upgrades.",
+  "summary": "Complete mobile UI rebuild matching the EIGHT design system with bundled Poppins typography, full-bleed hero stages, redesigned Library/Details/Search/Player screens, and hardened R8 release rules.",
   "changes": {
     "added": [
-      "EIGHT Obsidian Monochrome theme with Optical White (#F4F6FA) accents and optional AMOLED mode",
-      "API-free update checker powered by public CDN manifests and Atom feed (no token or API limit)",
-      "Real Remind Me & Upcoming release tracking backed by live TMDB air dates (Room v9)",
-      "Cross-platform Backup v4 (.eight) with legacy .bynge / v1–v3 import compatibility"
+      "Bundled Poppins display typography (Regular, Medium, SemiBold, Bold) across all headers and titles",
+      "Edge-to-edge full-bleed Home hero stage with capsule filters (All, Movies, Series, Anime, IMAX) and pagination dots",
+      "Top-level Library dashboard with 2x2 live stat grid (History, Favorites, Downloads, Watchlist), colored folder rows, and Upcoming Reminders strip",
+      "Flicko-style 2-column genre tiles and live Search Plugins toggle on Search",
+      "Trailers tab, underline tabs, and dynamic real-only format badges (4K, DV, IMAX) on Media Details"
     ],
     "improved": [
-      "4-tab expanding monochrome pill dock and unified Library layout with colored playlist folders",
-      "Professional in-app update dialog displaying categorized release notes, version diff, and file size",
-      "Faster, stricter stream matching with real IMAX / IMAX Enhanced / Open Matte edition selection"
+      "Mobile landscape player rebuilt with circular top controls (Lock, Cast, PiP, Menu), vertical brightness rail, solid white Play/Pause, 48dp bottom bar, and 340dp Audio & Subs drawer",
+      "Floating dock active tab switched to solid Optical White (#F4F6FA) capsule with crisp dark ink",
+      "Brand lockup switched to clean transparent eight_brand_mark without boxy borders"
     ],
     "fixed": [
-      "Removed artificial aspect cropping/stretching on IMAX playback",
-      "Fixed FetchBridge shorthand TMDB URLs and dangling query parameters",
-      "Fixed playlist item removal so removing one episode never removes the whole series"
+      "Hardened R8/ProGuard keep rules for Room, QuickJS, Nuvio P2P, WebView JavascriptInterface, Media3, and JS plugin bridges",
+      "Fixed Subtitle Off toggle and drawer root tap-absorption inside Audio & Subs panel",
+      "Fixed Media Details overflow menu action and tab-index clamping when switching TV/Movie",
+      "Fixed Home tab-switch empty-source flash and added eight-tv companion deep-link filter"
     ],
     "security": [
-      "Env-only release signing with rotated keystore policy",
-      "Automatic stripping of API keys, OAuth tokens, cookies, and PIN hashes from backups",
-      "Hardened plugin SSRF guards, download path validation, and TV Companion security"
+      "Env-only release signing with zero keystore history in public repository"
     ]
   }
 }
