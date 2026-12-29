@@ -401,6 +401,36 @@ export function HomeScreen({
         </div>
       )}
 
+      {!loading && filteredRows.length === 0 && (
+        <div className="mt-16 rounded-[18px] bg-[#0E1117] border border-white/[0.08] p-10 text-center max-w-[520px] mx-auto space-y-4">
+          <div
+            className="text-xl font-bold text-[#EDF0F5]"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            No catalog loaded
+          </div>
+          <p className="text-sm text-[#9CA3B2] leading-relaxed">
+            Connect to the internet or launch inside the EIGHT desktop app to browse live TMDB catalogs and stream rails.
+          </p>
+          <div className="pt-1 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setHasMoreRails(activeTab !== 'anime');
+                void bridge.catalogs
+                  .getHomeFeed(presetsCsv, customTmdbApiKey || undefined, activeTab, stremioAddonUrls)
+                  .then((res) => setRows(dedupeCatalogRows(res)))
+                  .finally(() => setLoading(false));
+              }}
+              className="px-5 h-10 rounded-[10px] bg-[#F4F6FA] text-[#07080C] text-xs font-semibold hover:opacity-90 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
       {filteredRows.map((row) =>
         row.isTop10 ? (
           <Top10Row

@@ -393,11 +393,11 @@ export async function safeInvokeVoid(
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauriRuntime()) return '2.0.0';
+  if (!isTauriRuntime()) return '2.1.0';
   try {
     return await getVersion();
   } catch {
-    return '2.0.0';
+    return '2.1.0';
   }
 }
 

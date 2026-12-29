@@ -174,7 +174,8 @@ export function ProfileScreen({
   const activeAvatarSrc = resolveProfileAvatarUrl(active?.avatarId);
 
   return (
-    <div className="h-full overflow-y-auto px-7 pt-6 pb-28 space-y-7 max-w-[920px]">
+    <div className="h-full overflow-y-auto px-8 pt-6 pb-28">
+      <div className="max-w-[1200px] mx-auto space-y-7">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold text-[var(--text-primary)]">Profile & Hubs</h1>
         <SecondaryButton onClick={onOpenSettings}>
@@ -237,11 +238,12 @@ export function ProfileScreen({
             <Globe size={18} /> Plugins, Debrid & Sync Hub
           </div>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            Configure EIGHT `.js` repositories, Real-Debrid/AllDebrid/TorBox, Trakt/Simkl, and JSON backups.
+            Configure EIGHT .js repositories, Real-Debrid/AllDebrid/TorBox, Trakt/Simkl, and JSON backups.
           </p>
         </button>
       </div>
 
+      </div>
       <QuickProfileSwitcher open={switcherOpen} onClose={() => setSwitcherOpen(false)} />
 
       {/* Create Profile Modal */}

@@ -92,7 +92,7 @@ export function AppearanceSettingsPage({
           <div className="flex gap-2">
             {(['pill', 'rail'] as NavbarLayoutMode[]).map((m) => (
               <FilterChip key={m} active={navbarMode === m} onClick={() => setNavbarMode(m)}>
-                {m === 'pill' ? 'Floating Glass Pill' : 'Docked Left Rail'}
+                {m === 'pill' ? 'Unified Top Bar' : 'Docked Left Rail'}
               </FilterChip>
             ))}
           </div>
@@ -103,7 +103,7 @@ export function AppearanceSettingsPage({
           <div className="flex gap-2">
             {(['flagship', 'balanced', 'compact'] as CardScaleMode[]).map((s) => (
               <FilterChip key={s} active={cardScaleMode === s} onClick={() => setCardScaleMode(s)}>
-                {s.toUpperCase()}
+                {s.charAt(0).toUpperCase() + s.slice(1)}
               </FilterChip>
             ))}
           </div>
@@ -125,7 +125,7 @@ export function AppearanceSettingsPage({
           <div className="flex gap-2">
             {(['accent_bar', 'eyebrow', 'rule_line'] as SectionLabelStyle[]).map((l) => (
               <FilterChip key={l} active={sectionLabelStyle === l} onClick={() => setSectionLabelStyle(l)}>
-                {l.replace('_', ' ').toUpperCase()}
+                {l.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
               </FilterChip>
             ))}
           </div>

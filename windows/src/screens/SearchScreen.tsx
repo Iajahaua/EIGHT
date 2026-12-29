@@ -10,12 +10,12 @@ type MediaTypeFilter = 'ALL' | 'MOVIE' | 'TV_SERIES' | 'ANIME';
 type SortMode = 'popularity' | 'rating' | 'newest';
 
 const GENRE_TILES: Array<{ id: number; name: string; gradient: string }> = [
-  { id: 28, name: 'Action', gradient: 'from-[#1F2432] to-[#0E1117]' },
-  { id: 878, name: 'Sci-Fi', gradient: 'from-[#1B2230] to-[#0A0E17]' },
-  { id: 18, name: 'Drama', gradient: 'from-[#221F2D] to-[#0E1117]' },
-  { id: 53, name: 'Thriller', gradient: 'from-[#1D232A] to-[#0A0D12]' },
-  { id: 16, name: 'Anime & Anim', gradient: 'from-[#241E2C] to-[#0E1117]' },
-  { id: 35, name: 'Comedy', gradient: 'from-[#22251E] to-[#0E1117]' },
+  { id: 28, name: 'Action', gradient: 'from-[#2A2226] via-[#1B1820] to-[#0E1117]' },
+  { id: 878, name: 'Sci-Fi', gradient: 'from-[#1B2B3A] via-[#131C28] to-[#0E1117]' },
+  { id: 18, name: 'Drama', gradient: 'from-[#292234] via-[#191622] to-[#0E1117]' },
+  { id: 53, name: 'Thriller', gradient: 'from-[#1D2B2F] via-[#131D22] to-[#0E1117]' },
+  { id: 16, name: 'Anime', gradient: 'from-[#2E2036] via-[#1D1624] to-[#0E1117]' },
+  { id: 35, name: 'Comedy', gradient: 'from-[#2A291C] via-[#1B1B15] to-[#0E1117]' },
 ];
 
 const TMDB_GENRES: Array<{ id: number; name: string }> = [
@@ -238,8 +238,8 @@ export function SearchScreen({
   const gridItems = bestMatch ? filteredResults.slice(1) : filteredResults;
 
   return (
-    <div className="h-full overflow-y-auto px-7 pt-6 pb-28 space-y-6">
-      <div className="max-w-[920px] space-y-4">
+    <div className="h-full overflow-y-auto px-8 pt-6 pb-28 space-y-6">
+      <div className="max-w-[1360px] mx-auto space-y-4">
         <div className="flex items-center gap-3">
           <GlassSurface radius="pill" className="flex-1 flex items-center gap-3 px-5 h-12">
             <Search size={18} className="text-[var(--text-secondary)] shrink-0" />
@@ -411,8 +411,8 @@ export function SearchScreen({
                   if (g.id === 16) setFilter('ANIME');
                 }}
                 className={`h-16 rounded-[14px] bg-gradient-to-br ${g.gradient} border ${
-                  genreId === g.id ? 'border-white/50' : 'border-white/10 hover:border-white/25'
-                } px-3 flex items-end pb-2.5 text-left text-xs font-semibold text-white cursor-pointer transition-colors`}
+                  genreId === g.id ? 'border-white/50' : 'border-white/15 hover:border-white/30'
+                } px-3.5 flex items-end pb-2.5 text-left text-xs font-semibold text-white cursor-pointer transition-colors`}
               >
                 {g.name}
               </button>
@@ -422,7 +422,7 @@ export function SearchScreen({
       </div>
 
       {bestMatch && (
-        <GlassSurface radius="card" className="relative overflow-hidden p-6 max-w-[920px] border border-white/12">
+        <GlassSurface radius="card" className="relative overflow-hidden p-6 max-w-[1360px] mx-auto border border-white/12">
           {bestMatch.backdropUrl && (
             <img
               src={bestMatch.backdropUrl}

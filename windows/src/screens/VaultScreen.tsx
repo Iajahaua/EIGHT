@@ -325,7 +325,7 @@ export function VaultScreen({
       </div>
 
       {/* 2x2 Live-Count Quick Tiles (100% real DB counts, no fake Recommend) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-[920px]">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
           onClick={() => {
@@ -372,7 +372,7 @@ export function VaultScreen({
       </div>
 
       {calendarOpen && (
-        <GlassSurface radius="card" className="p-5 space-y-3 max-w-[920px] border border-white/15">
+        <GlassSurface radius="card" className="p-5 space-y-3 border border-white/15">
           <div className="flex items-center justify-between gap-3">
             <div className="text-xs uppercase tracking-[0.16em] text-white font-semibold">
               Upcoming & Reminders

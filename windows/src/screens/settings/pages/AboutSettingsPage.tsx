@@ -47,7 +47,7 @@ export function AboutSettingsPage({
         </button>
 
         <p>
-          Obsidian Monochrome Desktop Edition engineered for full Android parity with Tauri v2, WebView2, libmpv (`mpv-2.dll`), QuickJS-NG (`rquickjs`), DoH DNS, and `librqbit`.
+          Obsidian Monochrome Desktop Edition engineered for full Android parity with Tauri v2, WebView2, libmpv (<code className="font-mono text-[11px] text-white/80">mpv-2.dll</code>), QuickJS-NG (<code className="font-mono text-[11px] text-white/80">rquickjs</code>), DoH DNS, and <code className="font-mono text-[11px] text-white/80">librqbit</code>.
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
@@ -90,7 +90,7 @@ export function AboutSettingsPage({
         )}
         {modalKind === 'privacy' && (
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            EIGHT stores all watchlist items, playback history, profiles, and API tokens strictly inside your local SQLite database (`%APPDATA%\com.eight.desktop`). No analytics or telemetry servers are contacted.
+            EIGHT stores all watchlist items, playback history, profiles, and API tokens strictly inside your local SQLite database (<code className="font-mono text-[11px] text-white/80">%APPDATA%\com.eight.desktop</code>). No analytics or telemetry servers are contacted.
           </p>
         )}
       </ByngeModal>

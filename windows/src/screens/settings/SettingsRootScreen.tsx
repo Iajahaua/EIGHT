@@ -107,8 +107,9 @@ export function SettingsRootScreen({
         </nav>
       </aside>
 
-      {/* Detail Pane */}
-      <div className="flex-1 overflow-y-auto p-7 pb-28 max-w-[820px]">
+      {/* Detail Pane — full-bleed scroll container so scrollbar sits at right window edge */}
+      <div className="flex-1 overflow-y-auto px-8 pt-7 pb-28">
+        <div className="max-w-[900px] mx-auto">
         {activeId === 'appearance' && (
           <AppearanceSettingsPage onOpenRegions={() => setActiveId('regions')} />
         )}
@@ -130,6 +131,7 @@ export function SettingsRootScreen({
             }}
           />
         )}
+        </div>
       </div>
     </div>
   );
