@@ -1,4 +1,4 @@
-import { useEffect, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import type { CardScaleMode, SectionLabelStyle } from '../theme/themeTokens';
 import { CARD_SCALE_FACTORS } from '../theme/themeTokens';
 
@@ -209,6 +209,10 @@ export function PosterCard({
   onContextMenu?: (e: React.MouseEvent) => void;
 }) {
   const width = CARD_SCALE_FACTORS[scale].verticalWidthPx;
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [posterUrl]);
   return (
     <button
       type="button"
@@ -218,12 +222,13 @@ export function PosterCard({
       className="bynge-press bynge-accent-ring group shrink-0 text-left flex flex-col gap-2 cursor-pointer"
     >
       <div className="relative w-full aspect-[2/3] rounded-[16px] overflow-hidden bg-[var(--surface-mid)] border border-[var(--hairline-border)]">
-        {posterUrl ? (
+        {posterUrl && !imgFailed ? (
           <img
             src={posterUrl}
             alt={title}
             loading="lazy"
             decoding="async"
+            onError={() => setImgFailed(true)}
             className="w-full h-full object-cover"
           />
         ) : (
@@ -276,6 +281,10 @@ export function BackdropCard({
   onContextMenu?: (e: React.MouseEvent) => void;
 }) {
   const width = CARD_SCALE_FACTORS[scale].horizontalWidthPx;
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [backdropUrl]);
   return (
     <button
       type="button"
@@ -285,12 +294,13 @@ export function BackdropCard({
       className="bynge-press bynge-accent-ring group shrink-0 text-left flex flex-col gap-2 cursor-pointer"
     >
       <div className="relative w-full aspect-video rounded-[16px] overflow-hidden bg-[var(--surface-mid)] border border-[var(--hairline-border)]">
-        {backdropUrl ? (
+        {backdropUrl && !imgFailed ? (
           <img
             src={backdropUrl}
             alt={title}
             loading="lazy"
             decoding="async"
+            onError={() => setImgFailed(true)}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (

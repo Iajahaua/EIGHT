@@ -33,35 +33,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.bynge.R
-import com.bynge.ui.theme.AppFontFamily
-import com.bynge.ui.theme.ByngeSilver
+import com.bynge.ui.theme.AccentPrimary
+import com.bynge.ui.theme.DisplayFontFamily
 
 @Composable
 fun ByngeBrandMark(
     size: Dp = 32.dp,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(Color(0xFF05070B))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), shape),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.bynge_brand_mark),
-            contentDescription = "EIGHT emblem",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = 1.48f
-                    scaleY = 1.48f
-                }
-        )
-    }
+    Image(
+        painter = painterResource(id = R.drawable.eight_brand_mark),
+        contentDescription = "EIGHT emblem",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.size(size)
+    )
 }
 
 @Composable
@@ -69,21 +54,14 @@ fun ByngeWordmark(
     fontSize: TextUnit = 16.sp,
     modifier: Modifier = Modifier
 ) {
-    val silverGradient = Brush.verticalGradient(
-        colors = listOf(
-            Color.White,
-            Color(0xFFE3E7EE),
-            Color(0xFF9DA5B4)
-        )
-    )
     Text(
         text = "EIGHT",
         style = TextStyle(
-            fontFamily = AppFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = fontSize,
-            letterSpacing = 0.24.em,
-            brush = silverGradient
+            letterSpacing = 0.08.em,
+            color = AccentPrimary
         ),
         maxLines = 1,
         modifier = modifier

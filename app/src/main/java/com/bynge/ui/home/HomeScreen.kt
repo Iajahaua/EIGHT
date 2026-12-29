@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,8 +43,18 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.bynge.ui.theme.AccentInk
+import com.bynge.ui.theme.AccentInkAmoled
+import com.bynge.ui.theme.AccentPrimary
+import com.bynge.ui.theme.AccentPrimaryAmoled
+import com.bynge.ui.theme.AmoledSurfaceLow
+import com.bynge.ui.theme.AppFontFamily
+import com.bynge.ui.theme.DisplayFontFamily
+import com.bynge.ui.theme.Outline
+import com.bynge.ui.theme.SurfaceLow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -121,6 +132,7 @@ fun HomeScreen(
     onPlayHero: ((MediaItem, com.bynge.data.local.PlaybackHistoryEntity?) -> Unit)? = null,
     onNavigateToPluginManager: (() -> Unit)? = null,
     onOpenUniverses: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
     viewModel: HomeViewModel = viewModel(),
     registry: PluginRegistry = PluginRegistry.Default,
     liquidBackdropController: LiquidBackdropController? = null,
@@ -139,6 +151,28 @@ fun HomeScreen(
     val watchlistItems by viewModel.watchlistItems.collectAsState()
     val watchlistStatusMap by viewModel.watchlistStatusMap.collectAsState()
     val selectedTab by viewModel.selectedTab.collectAsState()
+    var selectedChipName by rememberSaveable { mutableStateOf(HomeChipFilter.ALL.name) }
+    val selectedChip = remember(selectedChipName) {
+        HomeChipFilter.entries.firstOrNull { it.name == selectedChipName } ?: HomeChipFilter.ALL
+    }
+    LaunchedEffect(selectedTab) {
+        if (selectedChip != HomeChipFilter.IMAX) {
+            selectedChipName = when (selectedTab) {
+                HomeFilterTab.ALL -> HomeChipFilter.ALL.name
+                HomeFilterTab.MOVIES -> HomeChipFilter.MOVIES.name
+                HomeFilterTab.TV_SHOWS -> HomeChipFilter.SERIES.name
+                HomeFilterTab.ANIME -> HomeChipFilter.ANIME.name
+                HomeFilterTab.TRENDING -> HomeChipFilter.ALL.name
+            }
+        } else if (selectedTab != HomeFilterTab.ALL) {
+            selectedChipName = when (selectedTab) {
+                HomeFilterTab.MOVIES -> HomeChipFilter.MOVIES.name
+                HomeFilterTab.TV_SHOWS -> HomeChipFilter.SERIES.name
+                HomeFilterTab.ANIME -> HomeChipFilter.ANIME.name
+                else -> HomeChipFilter.IMAX.name
+            }
+        }
+    }
     val top10Style by viewModel.top10Style.collectAsState()
     val sectionLabelStyle by viewModel.sectionLabelStyle.collectAsState()
     val longPressStyle by viewModel.longPressStyle.collectAsState()
@@ -379,7 +413,7 @@ fun HomeScreen(
                 }
 
                 is HomeUiState.Success -> {
-                    if (state.filteredRows.isEmpty() && state.heroItems.isEmpty()) {
+                    if (state.catalogRows.isEmpty() && state.heroItems.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -396,8 +430,15 @@ fun HomeScreen(
                             )
                         }
                     } else {
-                        val currentTabIndex = state.availableTabs.indexOf(selectedTab).coerceAtLeast(0)
-                        val rawRowsForTab = state.rowsByTab[selectedTab] ?: state.filteredRows
+                        val rawRowsForTab = remember(selectedChip, selectedTab, state.catalogRows, state.rowsByTab, state.filteredRows) {
+                            when (selectedChip) {
+                                HomeChipFilter.IMAX -> filterImaxRows(state.catalogRows)
+                                HomeChipFilter.ALL -> state.rowsByTab[HomeFilterTab.ALL] ?: state.catalogRows
+                                HomeChipFilter.MOVIES -> state.rowsByTab[HomeFilterTab.MOVIES] ?: state.filteredRows
+                                HomeChipFilter.SERIES -> state.rowsByTab[HomeFilterTab.TV_SHOWS] ?: state.filteredRows
+                                HomeChipFilter.ANIME -> state.rowsByTab[HomeFilterTab.ANIME] ?: state.filteredRows
+                            }
+                        }
                         val rankedTop10ForTab = remember(rawRowsForTab) {
                             rawRowsForTab.firstOrNull { row ->
                                 val t = row.title.trim().lowercase()
@@ -405,23 +446,31 @@ fun HomeScreen(
                                 row.items.size >= 5
                             }
                         }
-                        val topTenForTab = remember(selectedTab, universalTopTen, rankedTop10ForTab) {
-                            when (selectedTab) {
-                                HomeFilterTab.MOVIES -> universalTopTen
+                        val topTenForTab = remember(selectedChip, universalTopTen, rankedTop10ForTab, rawRowsForTab) {
+                            when (selectedChip) {
+                                HomeChipFilter.MOVIES -> universalTopTen
                                     .filter { it.type == MediaType.MOVIE }
                                     .ifEmpty { rankedTop10ForTab?.items.orEmpty() }
                                     .take(10)
-                                HomeFilterTab.TV_SHOWS -> universalTopTen
+                                HomeChipFilter.SERIES -> universalTopTen
                                     .filter { it.type == MediaType.TV_SERIES }
                                     .ifEmpty { rankedTop10ForTab?.items.orEmpty() }
                                     .take(10)
-                                HomeFilterTab.ANIME -> (
+                                HomeChipFilter.ANIME -> (
                                     rankedTop10ForTab?.items?.takeIf { it.isNotEmpty() }
                                         ?: universalTopTen.filter {
                                             it.type == MediaType.ANIME || it.genres.any { g -> g.equals("Animation", true) }
                                         }
                                     ).take(10)
-                                else -> if (universalTopTen.isNotEmpty()) {
+                                HomeChipFilter.IMAX -> {
+                                    val imaxCandidates = rawRowsForTab
+                                        .flatMap { it.items }
+                                        .distinctBy { it.id }
+                                        .filter { isImaxCandidateItem(it, "") || isLargeFormatFallbackItem(it) }
+                                    imaxCandidates.take(10)
+                                        .ifEmpty { universalTopTen.filter { it.type == MediaType.MOVIE }.take(10) }
+                                }
+                                HomeChipFilter.ALL -> if (universalTopTen.isNotEmpty()) {
                                     universalTopTen.take(10)
                                 } else {
                                     rankedTop10ForTab?.items?.take(10) ?: emptyList()
@@ -441,26 +490,28 @@ fun HomeScreen(
                                 maxRowsToFilter = 3
                             )
                         }
-                        val heroItemsForTab = remember(selectedTab, state.heroItems, rawRowsForTab, topTenForTab) {
-                            when (selectedTab) {
-                                HomeFilterTab.ALL -> state.heroItems
-                                HomeFilterTab.MOVIES -> (
+                        val heroItemsForTab = remember(selectedChip, state.heroItems, rawRowsForTab, topTenForTab) {
+                            when (selectedChip) {
+                                HomeChipFilter.ALL -> state.heroItems
+                                HomeChipFilter.MOVIES -> (
                                     state.heroItems.filter { it.type == MediaType.MOVIE } +
                                         rawRowsForTab.flatMap { it.items }.filter { it.type == MediaType.MOVIE }
                                     ).distinctBy { it.id }.take(8).ifEmpty { state.heroItems }
-                                HomeFilterTab.TV_SHOWS -> (
+                                HomeChipFilter.SERIES -> (
                                     state.heroItems.filter { it.type == MediaType.TV_SERIES } +
                                         rawRowsForTab.flatMap { it.items }.filter { it.type == MediaType.TV_SERIES }
                                     ).distinctBy { it.id }.take(8).ifEmpty { state.heroItems }
-                                HomeFilterTab.ANIME -> (
+                                HomeChipFilter.ANIME -> (
                                     rawRowsForTab.flatMap { it.items }.filter {
                                         it.type == MediaType.ANIME || it.genres.any { g -> g.equals("Animation", true) }
                                     } + state.heroItems.filter { it.type == MediaType.ANIME }
                                     ).distinctBy { it.id }.take(8)
                                     .ifEmpty { rawRowsForTab.flatMap { it.items }.distinctBy { it.id }.take(8) }
                                     .ifEmpty { state.heroItems }
-                                HomeFilterTab.TRENDING -> (
-                                    topTenForTab + rawRowsForTab.flatMap { it.items }
+                                HomeChipFilter.IMAX -> (
+                                    state.heroItems.filter { isImaxCandidateItem(it, "") } +
+                                        rawRowsForTab.flatMap { it.items }.filter { isImaxCandidateItem(it, "") || isLargeFormatFallbackItem(it) } +
+                                        topTenForTab
                                     ).distinctBy { it.id }.take(8).ifEmpty { state.heroItems }
                             }
                         }
@@ -471,11 +522,27 @@ fun HomeScreen(
                             },
                             pageCount = { if (heroItemCount > 1) heroItemCount * 1000 else heroItemCount.coerceAtLeast(1) }
                         )
-                        LaunchedEffect(selectedTab, heroItemCount) {
-                            if (heroItemCount > 1) {
-                                pagerState.scrollToPage((1000 / 2) * heroItemCount)
+                        LaunchedEffect(selectedTab, selectedChip, heroItemCount) {
+                            val targetPage = if (heroItemCount > 1) {
+                                ((1000 / 2) * heroItemCount).coerceIn(0, (pagerState.pageCount - 1).coerceAtLeast(0))
                             } else {
-                                pagerState.scrollToPage(0)
+                                0
+                            }
+                            pagerState.scrollToPage(targetPage)
+                        }
+
+                        val onChipSelected: (HomeChipFilter) -> Unit = { chip ->
+                            selectedChipName = chip.name
+                            when (chip) {
+                                HomeChipFilter.ALL -> viewModel.selectTab(HomeFilterTab.ALL)
+                                HomeChipFilter.MOVIES -> viewModel.selectTab(HomeFilterTab.MOVIES)
+                                HomeChipFilter.SERIES -> viewModel.selectTab(HomeFilterTab.TV_SHOWS)
+                                HomeChipFilter.ANIME -> viewModel.selectTab(HomeFilterTab.ANIME)
+                                HomeChipFilter.IMAX -> {
+                                    if (selectedTab != HomeFilterTab.ALL) {
+                                        viewModel.selectTab(HomeFilterTab.ALL)
+                                    }
+                                }
                             }
                         }
 
@@ -500,7 +567,7 @@ fun HomeScreen(
 
                         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                         val headerHeight = com.bynge.ui.theme.EuthopiarHeaderTokens.barHeight(windowDimensions.isCompactHeight)
-                        val lazyTopPadding = statusBarTop + headerHeight + Dimens.spacing4
+                        val lazyTopPadding = statusBarTop + headerHeight
 
                         @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
                         androidx.compose.runtime.CompositionLocalProvider(
@@ -513,82 +580,51 @@ fun HomeScreen(
                                     .fillMaxSize()
                                     .then(heroStretchModifier)
                             ) {
-                            // 1. BYNGE Editorial Top Category Ribbon (above 3D Poster Deck)
-                            if (state.availableTabs.size > 1) {
-                                item(key = "category_tabs", contentType = "category_tabs") {
-                                    val accent = com.bynge.ui.theme.LocalByngeAccentColor.current
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState())
-                                            .padding(horizontal = Dimens.spacing12, vertical = Dimens.spacing4),
-                                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        state.availableTabs.forEachIndexed { index, tab ->
-                                            val selected = index == currentTabIndex
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.Center,
-                                                modifier = Modifier
-                                                    .defaultMinSize(minHeight = Dimens.minTouchTarget)
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .clickable(
-                                                        interactionSource = remember { MutableInteractionSource() },
-                                                        indication = null
-                                                    ) {
-                                                        viewModel.selectTab(tab)
-                                                    }
-                                                    .padding(horizontal = Dimens.spacing8, vertical = Dimens.spacing8)
-                                            ) {
-                                                Text(
-                                                    text = tab.label,
-                                                    style = com.bynge.ui.theme.AppTypography.titleSmall.copy(
-                                                        fontSize = if (selected) 16.sp else 14.sp,
-                                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                        color = if (selected) Color.White else EuthopiarColors.TextWhite54
-                                                    ),
-                                                    maxLines = 1
-                                                )
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(width = if (selected) 16.dp else 4.dp, height = 2.5.dp)
-                                                        .clip(CircleShape)
-                                                        .background(if (selected) accent else Color.Transparent)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // 2. BYNGE Obsidian 3D Stacked Poster Deck
+                            // 1. Edge-to-edge full-bleed Hero Stage with rounded capsule filter strip directly under header
                             if (heroItemsForTab.isNotEmpty()) {
                                 item(key = "hero_carousel", contentType = "hero") {
-                                    HeroCarousel(
-                                        items = heroItemsForTab,
-                                        pagerState = pagerState,
-                                        bookmarkedIds = bookmarkedIds,
-                                        remindedIds = remindedIds,
-                                        onToggleReminder = { viewModel.toggleReminder(it) },
-                                        playbackMap = playbackHistoryMap,
-                                        onPlayClick = { item, history ->
-                                            if (onPlayHero != null) {
-                                                onPlayHero(item, history)
-                                            } else if (history != null && onContinueWatchingClick != null) {
-                                                onContinueWatchingClick(history)
-                                            } else {
-                                                onMediaClick(item)
-                                            }
-                                        },
-                                        onDetailsClick = { onMediaClick(it) },
-                                        onBookmarkClick = { watchlistSheetMedia = it },
-                                        isOffScreen = isHeroOffScreen || isIgnitionActive,
-                                        isFeedScrolling = { isFeedScrolling },
-                                        playFocusRequester = heroPlayFocusRequester,
-                                        stretchPx = { heroStretchState.stretchPx },
-                                        scrollOffsetPx = { heroScrollOffsetPx }
+                                    Box(modifier = Modifier.fillMaxWidth()) {
+                                        HeroCarousel(
+                                            items = heroItemsForTab,
+                                            pagerState = pagerState,
+                                            bookmarkedIds = bookmarkedIds,
+                                            remindedIds = remindedIds,
+                                            onToggleReminder = { viewModel.toggleReminder(it) },
+                                            playbackMap = playbackHistoryMap,
+                                            onPlayClick = { item, history ->
+                                                if (onPlayHero != null) {
+                                                    onPlayHero(item, history)
+                                                } else if (history != null && onContinueWatchingClick != null) {
+                                                    onContinueWatchingClick(history)
+                                                } else {
+                                                    onMediaClick(item)
+                                                }
+                                            },
+                                            onDetailsClick = { onMediaClick(it) },
+                                            onBookmarkClick = { watchlistSheetMedia = it },
+                                            isOffScreen = isHeroOffScreen || isIgnitionActive,
+                                            isFeedScrolling = { isFeedScrolling },
+                                            playFocusRequester = heroPlayFocusRequester,
+                                            stretchPx = { heroStretchState.stretchPx },
+                                            scrollOffsetPx = { heroScrollOffsetPx }
+                                        )
+                                        HomeCategoryCapsuleStrip(
+                                            selectedChip = selectedChip,
+                                            onSelectChip = onChipSelected,
+                                            isAmoled = isAmoled,
+                                            modifier = Modifier
+                                                .align(Alignment.TopStart)
+                                                .padding(top = Dimens.spacing4)
+                                        )
+                                    }
+                                }
+                            } else {
+                                item(key = "category_tabs", contentType = "category_tabs") {
+                                    HomeCategoryCapsuleStrip(
+                                        selectedChip = selectedChip,
+                                        onSelectChip = onChipSelected,
+                                        isAmoled = isAmoled,
+                                        modifier = Modifier.padding(vertical = Dimens.spacing8)
                                     )
                                 }
                             }
@@ -714,7 +750,11 @@ fun HomeScreen(
                             if (topTenForTab.isNotEmpty()) {
                                 item(key = "universal_top_10", contentType = "top_10") {
                                     TopTenRow(
-                                        title = if (selectedTab == HomeFilterTab.ANIME) "Top 10 Anime today" else "Top 10 today",
+                                        title = when (selectedChip) {
+                                            HomeChipFilter.ANIME -> "Top 10 Anime today"
+                                            HomeChipFilter.IMAX -> "Large-Format Picks"
+                                            else -> "Top 10 today"
+                                        },
                                         items = topTenForTab,
                                         style = top10Style,
                                         sectionLabelStyle = sectionLabelStyle,
@@ -733,7 +773,7 @@ fun HomeScreen(
                                                 }
                                             )
                                             .gpuStaggeredEntrance(
-                                                key = "top_10_$selectedTab",
+                                                key = "top_10_$selectedChip",
                                                 index = 2,
                                                 revealedKeys = revealedRowKeys
                                             )
@@ -741,19 +781,26 @@ fun HomeScreen(
                                 }
                             }
 
-                            if (selectedTab == HomeFilterTab.ANIME && contentRowsForTab.isEmpty() && isAnimeLoading) {
+                            if (selectedChip == HomeChipFilter.ANIME && contentRowsForTab.isEmpty() && isAnimeLoading) {
                                 item(key = "anime_tab_loader", contentType = "loader") {
                                     HomeCatalogRowSkeleton()
+                                }
+                            } else if (selectedChip != HomeChipFilter.ALL && contentRowsForTab.isEmpty() && topTenForTab.isEmpty()) {
+                                item(key = "empty_tab_state", contentType = "empty") {
+                                    CompactErrorState(
+                                        message = "No ${selectedChip.label} titles available yet",
+                                        onRetry = { viewModel.refreshCatalog() }
+                                    )
                                 }
                             }
 
                             // 5. Multi-Category Content Rows (Progressively Loaded & Virtualized)
                             itemsIndexed(
                                 items = contentRowsForTab,
-                                key = { _, row -> "stremio_${row.title}_${row.subtitle.orEmpty()}_${row.eyebrow.orEmpty()}" },
+                                key = { _, row -> "stremio_${selectedChip.name}_${row.title}_${row.subtitle.orEmpty()}_${row.eyebrow.orEmpty()}" },
                                 contentType = { _, _ -> "catalog_row" }
                             ) { index, row ->
-                                val rowKey = "${selectedTab}_${row.title}_${row.subtitle.orEmpty()}"
+                                val rowKey = "${selectedChip}_${row.title}_${row.subtitle.orEmpty()}"
                                 val stagger = index + 3
                                 if (row.items.isEmpty()) {
                                     CompactErrorState(
@@ -838,6 +885,7 @@ fun HomeScreen(
                 hasUpdateAvailable = updateState is UpdateCheckState.UpdateAvailable,
                 onUpdateBadgeClick = { showUpdateDialog = true },
                 onOpenUniverses = onOpenUniverses,
+                onSearchClick = onSearchClick,
                 liquidBackdropController = if (isPreviewActive) null else liquidBackdropController
             )
             Box(modifier = Modifier.adaptiveHorizontalSafePadding()) {
@@ -1032,6 +1080,122 @@ fun HomeScreen(
 } // Close CompositionLocalProvider
 } // Close fun HomeScreen
 
+private enum class HomeChipFilter(val label: String) {
+    ALL("All"),
+    MOVIES("Movies"),
+    SERIES("Series"),
+    ANIME("Anime"),
+    IMAX("IMAX")
+}
+
+@Composable
+private fun HomeCategoryCapsuleStrip(
+    selectedChip: HomeChipFilter,
+    onSelectChip: (HomeChipFilter) -> Unit,
+    isAmoled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val activeFill = if (isAmoled) AccentPrimaryAmoled else AccentPrimary
+    val activeInk = if (isAmoled) AccentInkAmoled else AccentInk
+    val inactiveFill = if (isAmoled) AmoledSurfaceLow.copy(alpha = 0.88f) else SurfaceLow.copy(alpha = 0.88f)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .adaptiveHorizontalSafePadding()
+            .padding(vertical = Dimens.spacing4),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HomeChipFilter.entries.forEach { chip ->
+            val selected = chip == selectedChip
+            Box(
+                modifier = Modifier
+                    .height(34.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) activeFill else inactiveFill)
+                    .then(
+                        if (!selected) {
+                            Modifier.border(width = 1.dp, color = Outline, shape = CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Tab,
+                        onClickLabel = "Filter by ${chip.label}"
+                    ) {
+                        onSelectChip(chip)
+                    }
+                    .padding(horizontal = Dimens.spacing16),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = chip.label,
+                    style = com.bynge.ui.theme.AppTypography.labelMedium.copy(
+                        fontFamily = if (selected) DisplayFontFamily else AppFontFamily,
+                        fontSize = 13.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) activeInk else Color.White.copy(alpha = 0.82f)
+                    ),
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+    }
+}
+
+private fun isImaxRow(row: CatalogRow): Boolean {
+    val t = row.title.lowercase()
+    return t.contains("imax") || t.contains("large format") || t.contains("big screen")
+}
+
+private fun isImaxCandidateItem(item: MediaItem, rowTitle: String): Boolean {
+    val q = item.quality.orEmpty().lowercase()
+    val r = rowTitle.lowercase()
+    return q.contains("imax") ||
+        r.contains("imax") ||
+        r.contains("large format") ||
+        q.contains("4k") ||
+        q.contains("2160") ||
+        q.contains("uhd")
+}
+
+private fun isLargeFormatFallbackItem(item: MediaItem): Boolean {
+    return item.genres.any { g ->
+        g.equals("Sci-Fi", ignoreCase = true) ||
+            g.equals("Science Fiction", ignoreCase = true) ||
+            g.equals("Adventure", ignoreCase = true) ||
+            g.equals("Action", ignoreCase = true)
+    }
+}
+
+private fun filterImaxRows(rows: List<CatalogRow>): List<CatalogRow> {
+    val exactRows = rows.mapNotNull { row ->
+        if (isImaxRow(row)) {
+            row
+        } else {
+            val matching = row.items.filter { isImaxCandidateItem(it, row.title) }
+            if (matching.isNotEmpty()) row.copy(items = matching) else null
+        }
+    }
+    if (exactRows.isNotEmpty()) return exactRows
+
+    val genreRows = rows.mapNotNull { row ->
+        val matching = row.items.filter { isLargeFormatFallbackItem(it) }
+        if (matching.size >= 3) row.copy(items = matching) else null
+    }
+    return if (genreRows.isNotEmpty()) {
+        genreRows
+    } else {
+        rows.filter { row -> row.items.any { it.type == MediaType.MOVIE } }.ifEmpty { rows }
+    }
+}
+
 @Composable
 private fun HomeSkeletonFeed(
     backgroundColor: Color,
@@ -1043,20 +1207,20 @@ private fun HomeSkeletonFeed(
             .fillMaxSize()
             .background(backgroundColor)
             .padding(top = topPadding, bottom = bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(Dimens.spacing24)
+        verticalArrangement = Arrangement.spacedBy(Dimens.spacing20)
     ) {
-        // Tab ribbon placeholder
+        // Capsule filter strip placeholder
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.spacing20),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing16)
+                .padding(horizontal = Dimens.spacing16),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
         ) {
-            listOf(34.dp, 54.dp, 68.dp, 50.dp, 64.dp).forEach { w ->
+            listOf(48.dp, 68.dp, 66.dp, 64.dp, 58.dp).forEach { w ->
                 Box(
                     modifier = Modifier
                         .width(w)
-                        .height(14.dp)
+                        .height(34.dp)
                         .clip(CircleShape)
                         .background(SkeletonBase)
                         .pluginsShimmer()
@@ -1064,20 +1228,14 @@ private fun HomeSkeletonFeed(
             }
         }
 
-        // Centered 3D Hero poster silhouette
+        // Full-bleed cinema hero stage placeholder
         Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(205.dp)
-                    .height(290.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(SkeletonBase)
-                    .pluginsShimmer()
-            )
-        }
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(360.dp)
+                .background(SkeletonBase)
+                .pluginsShimmer()
+        )
 
         HomeCatalogRowSkeleton()
         HomeCatalogRowSkeleton()
@@ -1112,7 +1270,7 @@ private fun HomeCatalogRowSkeleton() {
                     modifier = Modifier
                         .width(118.dp)
                         .height(177.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(SkeletonBase)
                         .pluginsShimmer()
                 )

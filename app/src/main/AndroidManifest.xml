@@ -113,6 +113,9 @@
                 <data
                     android:scheme="bynge-tv"
                     android:host="pair" />
+                <data
+                    android:scheme="eight-tv"
+                    android:host="pair" />
             </intent-filter>
         </activity>
 

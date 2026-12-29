@@ -301,7 +301,7 @@ export function useAutoStreamResolver({
       onStartRef.current({
         url: payload.url,
         headers: payload.headers,
-        serverName: payload.serverName ?? payload.candidates[0]?.name ?? 'BYNGE Stream',
+        serverName: payload.serverName ?? payload.candidates[0]?.name ?? 'EIGHT Stream',
         resolutionLabel: payload.resolutionLabel ?? payload.candidates[0]?.quality ?? 'Auto',
         isOffline: Boolean(payload.isOffline),
         isImax: Boolean(payload.isImax || isRealImaxEdition(payload.candidates[0]?.title ?? '')),
@@ -477,7 +477,19 @@ export function useAutoStreamResolver({
       }
 
       // 2. Check providers
-      const installed = await bridge.plugins.list();
+      let installed: Awaited<ReturnType<typeof bridge.plugins.list>>;
+      try {
+        installed = await bridge.plugins.list();
+      } catch (err) {
+        if (cancelled || timedOut) return;
+        clearTimers();
+        setState((prev) => ({
+          ...prev,
+          isSearchingStreams: false,
+          error: err instanceof Error ? err.message : 'Failed to load stream providers.',
+        }));
+        return;
+      }
       if (cancelled || timedOut) return;
       const enabledCustomAddons = stremioAddonUrls.filter((u) => !DEFAULT_STREMIO_ADDONS.includes(u));
       if (!installed.some((p) => p.enabled) && enabledCustomAddons.length === 0) {

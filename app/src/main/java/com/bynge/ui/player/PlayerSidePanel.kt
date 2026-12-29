@@ -10,7 +10,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,9 +39,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -64,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import com.bynge.R
 import com.bynge.ui.components.tvFocusable
 import com.bynge.ui.player.subtitles.SubtitlePreset
@@ -95,6 +101,484 @@ enum class SidePanelTab(val label: String) {
     STREAM_SOURCES("Stream Sources"),
     SPEED("Speed"),
     SLEEP_TIMER("Sleep Timer")
+}
+
+private val DrawerOpticalWhite = Color(0xFFF4F6FA)
+private val DrawerOpticalInk = Color(0xFF07080C)
+private val DrawerBackdrop = Color(0xE010151E)
+private val DrawerDivider = Color.White.copy(alpha = 0.10f)
+private val DrawerMutedLabel = Color.White.copy(alpha = 0.50f)
+
+private fun formatSubtitleSyncLabel(offsetMs: Long): String {
+    val seconds = offsetMs / 1000.0
+    val sign = if (offsetMs >= 0L) "+" else ""
+    return String.format(Locale.US, "Sync %s%.1fs", sign, seconds)
+}
+
+@Composable
+private fun DrawerRadioRow(
+    label: String,
+    meta: String? = null,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 42.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(
+                role = Role.RadioButton,
+                onClickLabel = label,
+                onClick = onClick
+            )
+            .tvFocusable(shape = RoundedCornerShape(8.dp))
+            .padding(horizontal = Dimens.spacing20, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .border(
+                    width = if (isSelected) 1.5.dp else 1.2.dp,
+                    color = if (isSelected) DrawerOpticalWhite else Color.White.copy(alpha = 0.44f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(DrawerOpticalWhite)
+                )
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                    color = if (isSelected) DrawerOpticalWhite else Color.White.copy(alpha = 0.78f)
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!meta.isNullOrBlank()) {
+                Text(
+                    text = meta,
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        color = Color.White.copy(alpha = 0.50f)
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Unified Audio & Subs right-edge drawer content matching the EIGHT mobile player mockup:
+ * - Pill segmented toggle: Tracks | Style (active solid #F4F6FA pill with #07080C ink)
+ * - Clean radio-circle track rows for AUDIO and SUBTITLES (Off ALWAYS works cleanly!)
+ * - Compact "Search SubDL..." row
+ * - Bottom "- Sync +0.0s +" pill stepper
+ */
+@Composable
+private fun AudioSubsDrawerContent(
+    audioTracks: List<AudioTrackOption>,
+    selectedAudioTrack: AudioTrackOption,
+    onSelectAudioTrack: (AudioTrackOption) -> Unit,
+    subtitles: List<SubtitleOption>,
+    selectedSubtitle: SubtitleOption,
+    onSelectSubtitle: (SubtitleOption) -> Unit,
+    subtitleOffsetMs: Long,
+    onAdjustSubtitleOffset: (Long) -> Unit,
+    onResetSubtitleOffset: () -> Unit,
+    isSearchingExternalSubtitles: Boolean,
+    subtitleSearchLanguage: String,
+    onSelectSubtitleSearchLanguage: (String) -> Unit,
+    onSearchExternalSubtitles: () -> Unit,
+    onPickLocalSubtitle: () -> Unit,
+    subtitleSizeSp: Int,
+    subtitleColor: String,
+    subtitleBackgroundEnabled: Boolean,
+    subtitleOutline: Boolean,
+    onApplySubtitlePreset: (SubtitlePreset) -> Unit,
+    onSetSubtitleSize: (Int) -> Unit,
+    onSetSubtitleColor: (String) -> Unit,
+    onSetSubtitleBackground: (Boolean) -> Unit,
+    onSetSubtitleOutline: (Boolean) -> Unit,
+    onInteraction: () -> Unit
+) {
+    var selectedTab by remember { mutableStateOf(0) } // 0 = Tracks, 1 = Style
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Crisp pill segmented toggle: Tracks | Style
+        val pillShape = RoundedCornerShape(999.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.spacing20, vertical = 10.dp)
+                .height(36.dp)
+                .clip(pillShape)
+                .background(Color.White.copy(alpha = 0.08f), pillShape)
+                .border(0.75.dp, Color.White.copy(alpha = 0.14f), pillShape)
+                .padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf("Tracks" to 0, "Style" to 1).forEach { (label, tabIndex) ->
+                val isActive = selectedTab == tabIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(pillShape)
+                        .background(if (isActive) DrawerOpticalWhite else Color.Transparent, pillShape)
+                        .clickable(
+                            role = Role.Tab,
+                            onClickLabel = label,
+                            onClick = {
+                                onInteraction()
+                                selectedTab = tabIndex
+                            }
+                        )
+                        .tvFocusable(shape = pillShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontSize = 13.sp,
+                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isActive) DrawerOpticalInk else Color.White.copy(alpha = 0.80f)
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+
+        if (selectedTab == 0) {
+            val displayAudioTracks = remember(audioTracks) {
+                audioTracks
+                    .filter { it.displayName.isNotBlank() && !it.displayName.contains("Track -1", ignoreCase = true) }
+                    .distinctBy { it.id }
+            }
+            val displaySubtitles = remember(subtitles) {
+                subtitles
+                    .filter { !it.id.equals("off", ignoreCase = true) && !it.label.equals("Off", ignoreCase = true) }
+                    .distinctBy { it.id }
+            }
+            val isOffSelected = selectedSubtitle.id.equals("off", ignoreCase = true) ||
+                selectedSubtitle.label.equals("Off", ignoreCase = true)
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp)
+            ) {
+                // AUDIO section
+                item(key = "audio_header") {
+                    Text(
+                        text = "AUDIO",
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.9.sp,
+                            color = DrawerMutedLabel
+                        ),
+                        modifier = Modifier.padding(start = Dimens.spacing20, top = 6.dp, bottom = 4.dp)
+                    )
+                }
+
+                if (displayAudioTracks.isEmpty()) {
+                    item(key = "audio_empty") {
+                        Text(
+                            text = "Default audio",
+                            style = TextStyle(
+                                fontFamily = AppFontFamily,
+                                fontSize = 13.sp,
+                                color = Color.White.copy(alpha = 0.56f)
+                            ),
+                            modifier = Modifier.padding(horizontal = Dimens.spacing20, vertical = 8.dp)
+                        )
+                    }
+                } else {
+                    itemsIndexed(displayAudioTracks, key = { _, t -> "audio_${t.id}" }) { _, track ->
+                        DrawerRadioRow(
+                            label = track.displayName,
+                            isSelected = track.id == selectedAudioTrack.id,
+                            onClick = {
+                                onInteraction()
+                                onSelectAudioTrack(track)
+                            }
+                        )
+                    }
+                }
+
+                // SUBTITLES section
+                item(key = "subs_header") {
+                    Text(
+                        text = "SUBTITLES",
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.9.sp,
+                            color = DrawerMutedLabel
+                        ),
+                        modifier = Modifier.padding(start = Dimens.spacing20, top = 14.dp, bottom = 4.dp)
+                    )
+                }
+
+                // Off radio row — ALWAYS works cleanly to turn subtitles off
+                item(key = "sub_off_row") {
+                    DrawerRadioRow(
+                        label = "Off",
+                        isSelected = isOffSelected,
+                        onClick = {
+                            onInteraction()
+                            onSelectSubtitle(SubtitleOption("off", "Off"))
+                        }
+                    )
+                }
+
+                itemsIndexed(displaySubtitles, key = { _, s -> "sub_${s.id}" }) { _, sub ->
+                    val isSelected = !isOffSelected && sub.id == selectedSubtitle.id
+                    DrawerRadioRow(
+                        label = sub.label,
+                        isSelected = isSelected,
+                        onClick = {
+                            onInteraction()
+                            onSelectSubtitle(sub)
+                        }
+                    )
+                }
+
+                // Compact "Search SubDL..." action row
+                item(key = "search_subdl_row") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 42.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Search SubDL",
+                                onClick = {
+                                    onInteraction()
+                                    onSearchExternalSubtitles()
+                                }
+                            )
+                            .tvFocusable(shape = RoundedCornerShape(8.dp))
+                            .padding(horizontal = Dimens.spacing20, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (isSearchingExternalSubtitles) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = DrawerOpticalWhite,
+                                strokeWidth = 1.8.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.62f),
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                        Text(
+                            text = if (isSearchingExternalSubtitles) "Searching SubDL..." else "Search SubDL...",
+                            style = TextStyle(
+                                fontFamily = AppFontFamily,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = Color.White.copy(alpha = 0.68f)
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Bottom "- Sync +0.0s +" pill stepper
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.spacing20, vertical = 12.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                val syncShape = RoundedCornerShape(999.dp)
+                Row(
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clip(syncShape)
+                        .background(Color.White.copy(alpha = 0.08f), syncShape)
+                        .border(0.75.dp, Color.White.copy(alpha = 0.14f), syncShape),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .fillMaxHeight()
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Decrease subtitle delay by 0.1s",
+                                onClick = {
+                                    onInteraction()
+                                    onAdjustSubtitleOffset(-100L)
+                                }
+                            )
+                            .tvFocusable(shape = syncShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "−",
+                            style = TextStyle(
+                                fontFamily = AppFontFamily,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = DrawerOpticalWhite
+                            )
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Reset subtitle sync",
+                                onClick = {
+                                    onInteraction()
+                                    onResetSubtitleOffset()
+                                }
+                            )
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = formatSubtitleSyncLabel(subtitleOffsetMs),
+                            style = TextStyle(
+                                fontFamily = AppFontFamily,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = DrawerOpticalWhite
+                            ).tabularNumbers(),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .fillMaxHeight()
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Increase subtitle delay by 0.1s",
+                                onClick = {
+                                    onInteraction()
+                                    onAdjustSubtitleOffset(100L)
+                                }
+                            )
+                            .tvFocusable(shape = syncShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "+",
+                            style = TextStyle(
+                                fontFamily = AppFontFamily,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = DrawerOpticalWhite
+                            )
+                        )
+                    }
+                }
+            }
+        } else {
+            // Style tab: full caption appearance studio + SubDL language + local file picker
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacing4)
+            ) {
+                item(key = "subtitle_style_section") {
+                    InPlayerSubtitleStyleSection(
+                        subtitleSizeSp = subtitleSizeSp,
+                        subtitleColor = subtitleColor,
+                        subtitleBackgroundEnabled = subtitleBackgroundEnabled,
+                        subtitleOutline = subtitleOutline,
+                        onApplySubtitlePreset = { preset ->
+                            onInteraction()
+                            onApplySubtitlePreset(preset)
+                        },
+                        onSetSubtitleSize = { size ->
+                            onInteraction()
+                            onSetSubtitleSize(size)
+                        },
+                        onSetSubtitleColor = { color ->
+                            onInteraction()
+                            onSetSubtitleColor(color)
+                        },
+                        onSetSubtitleBackground = { enabled ->
+                            onInteraction()
+                            onSetSubtitleBackground(enabled)
+                        },
+                        onSetSubtitleOutline = { outline ->
+                            onInteraction()
+                            onSetSubtitleOutline(outline)
+                        }
+                    )
+                }
+
+                item(key = "subtitle_lang_section") {
+                    OnlineSubtitleSearchSection(
+                        selectedLanguage = subtitleSearchLanguage,
+                        onSelectLanguage = { lang ->
+                            onInteraction()
+                            onSelectSubtitleSearchLanguage(lang)
+                        },
+                        isSearching = isSearchingExternalSubtitles,
+                        onSearch = {
+                            onInteraction()
+                            onSearchExternalSubtitles()
+                        }
+                    )
+                }
+
+                item(key = "subtitle_local_picker") {
+                    LocalSubtitlePickerButton(
+                        onClick = {
+                            onInteraction()
+                            onPickLocalSubtitle()
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -179,29 +663,33 @@ fun PlayerSidePanel(
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
     val screenWidthDp = configuration.screenWidthDp.toFloat()
-    val drawerWidth = PlayerMotionMath.calculateDrawerWidth(screenWidthDp).dp
+    val drawerWidth = if (screenWidthDp >= 600f) {
+        minOf(340f, screenWidthDp * 0.46f).dp
+    } else {
+        PlayerMotionMath.calculateDrawerWidth(screenWidthDp).dp
+    }
 
-    val activeTitle = when (displayPanel) {
-        PlayerSidePanelType.AUDIO -> "Audio Tracks"
-        PlayerSidePanelType.SUBTITLES -> "Subtitles"
-        PlayerSidePanelType.AUDIO_SUBTITLES -> "Audio & Subtitles"
-        PlayerSidePanelType.SOURCES -> "Sources"
-        PlayerSidePanelType.SPEED -> "Playback Speed"
-        PlayerSidePanelType.SETTINGS -> "Player Settings"
-        PlayerSidePanelType.SLEEP_TIMER -> "Sleep Timer"
-        PlayerSidePanelType.VIDEO_QUALITY -> "Video Quality"
+    val isAudioSubsPanel = displayPanel == PlayerSidePanelType.AUDIO ||
+        displayPanel == PlayerSidePanelType.SUBTITLES ||
+        displayPanel == PlayerSidePanelType.AUDIO_SUBTITLES
+
+    val activeTitle = when {
+        isAudioSubsPanel -> "Audio & Subs"
+        displayPanel == PlayerSidePanelType.SOURCES -> "Sources"
+        displayPanel == PlayerSidePanelType.SPEED -> "Playback Speed"
+        displayPanel == PlayerSidePanelType.SETTINGS -> "Player Settings"
+        displayPanel == PlayerSidePanelType.SLEEP_TIMER -> "Sleep Timer"
+        displayPanel == PlayerSidePanelType.VIDEO_QUALITY -> "Video Quality"
         else -> "Options"
     }
 
-    val activeIconRes = when (displayPanel) {
-        PlayerSidePanelType.AUDIO -> R.drawable.ic_player_audio
-        PlayerSidePanelType.SUBTITLES -> R.drawable.ic_player_subtitles
-        PlayerSidePanelType.AUDIO_SUBTITLES -> R.drawable.ic_player_audio
-        PlayerSidePanelType.SOURCES -> R.drawable.ic_player_sources
-        PlayerSidePanelType.SPEED -> R.drawable.ic_player_speed
-        PlayerSidePanelType.SETTINGS -> R.drawable.ic_player_tuning
-        PlayerSidePanelType.SLEEP_TIMER -> R.drawable.ic_player_tuning
-        PlayerSidePanelType.VIDEO_QUALITY -> R.drawable.ic_quality_fhd
+    val activeIconRes = when {
+        isAudioSubsPanel -> R.drawable.ic_player_audio
+        displayPanel == PlayerSidePanelType.SOURCES -> R.drawable.ic_player_sources
+        displayPanel == PlayerSidePanelType.SPEED -> R.drawable.ic_player_speed
+        displayPanel == PlayerSidePanelType.SETTINGS -> R.drawable.ic_player_tuning
+        displayPanel == PlayerSidePanelType.SLEEP_TIMER -> R.drawable.ic_player_tuning
+        displayPanel == PlayerSidePanelType.VIDEO_QUALITY -> R.drawable.ic_quality_fhd
         else -> R.drawable.ic_player_tuning
     }
 
@@ -245,14 +733,18 @@ fun PlayerSidePanel(
             },
             modifier = Modifier.align(Alignment.CenterEnd)
         ) {
+            val drawerShape = if (screenWidthDp >= 600f) RoundedCornerShape(0.dp) else PlayerTokens.RadiusSidePanel
             Box(
                 modifier = Modifier
                     .width(drawerWidth)
                     .fillMaxHeight()
-                    .sheetGlass(shape = PlayerTokens.RadiusSidePanel, border = false)
-                    // Semantic inner tint preserves glass feel while ensuring readability over bright scenes.
-                    .background(com.bynge.ui.theme.ByngeSemanticTokens.playerDrawerBacking(com.bynge.ui.theme.LocalAmoledMode.current), PlayerTokens.RadiusSidePanel)
-                    .sheetLeftHairline()
+                    .sheetGlass(shape = drawerShape, border = false)
+                    .background(DrawerBackdrop, drawerShape)
+                    .sheetLeftHairline(Color.White.copy(alpha = 0.14f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onInteraction() }
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
@@ -262,10 +754,10 @@ fun PlayerSidePanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                top = Dimens.spacing16,
+                                top = if (isAudioSubsPanel) 14.dp else Dimens.spacing16,
                                 start = Dimens.spacing20,
-                                end = Dimens.spacing12,
-                                bottom = Dimens.spacing12
+                                end = 10.dp,
+                                bottom = if (isAudioSubsPanel) 4.dp else Dimens.spacing12
                             ),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -275,65 +767,57 @@ fun PlayerSidePanel(
                             horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12),
                             modifier = Modifier.weight(1f).padding(end = Dimens.spacing8)
                         ) {
-                            Icon(
-                                painter = painterResource(id = activeIconRes),
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(Dimens.iconM)
-                            )
+                            if (!isAudioSubsPanel) {
+                                Icon(
+                                    painter = painterResource(id = activeIconRes),
+                                    contentDescription = null,
+                                    tint = DrawerOpticalWhite,
+                                    modifier = Modifier.size(Dimens.iconM)
+                                )
+                            }
                             Text(
                                 text = activeTitle,
-                                style = PlayerTokens.SheetHeadline.copy(fontSize = 20.sp, lineHeight = 24.sp),
-                                color = Color.White,
+                                style = PlayerTokens.SheetHeadline.copy(
+                                    fontSize = 19.sp,
+                                    lineHeight = 23.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DrawerOpticalWhite
+                                ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        val closePanelPressState = rememberLiquidPressState()
-                        val closePanelPressProgress = animateLiquidPressProgress(closePanelPressState.isPressed)
                         Box(
                             modifier = Modifier
-                                .size(Dimens.minTouchTarget)
-                                .playerPressable(
-                                    pressState = closePanelPressState,
-                                    liquidSwellScale = EuthopiarMotionTokens.LiquidButtonSwellScaleCircle,
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .clickable(
                                     role = Role.Button,
                                     onClickLabel = "Close",
                                     onClick = onDismiss
                                 )
-                                .tvFocusable(shape = PlayerTokens.RadiusCircle),
+                                .tvFocusable(shape = CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(Dimens.chipHeight)
-                                    .videoOverlayGlass(
-                                        shape = PlayerTokens.RadiusCircle,
-                                        pressState = closePanelPressState,
-                                        pressProgress = closePanelPressProgress
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Close,
-                                    contentDescription = "Close",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(Dimens.iconM)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Close",
+                                tint = Color.White.copy(alpha = 0.72f),
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
 
-                    // Hairline under header
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(HairlineWidth)
-                            .background(EuthopiarColors.HairlineDivider)
-                    )
+                    if (!isAudioSubsPanel) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(HairlineWidth)
+                                .background(DrawerDivider)
+                        )
+                    }
 
-                    // Dedicated panel content (NO global multi-tab strip!)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -341,19 +825,13 @@ fun PlayerSidePanel(
                             .clipToBounds()
                     ) {
                         when (displayPanel) {
-                            PlayerSidePanelType.AUDIO -> {
-                                AudioOnlyTabContent(
+                            PlayerSidePanelType.AUDIO,
+                            PlayerSidePanelType.SUBTITLES,
+                            PlayerSidePanelType.AUDIO_SUBTITLES -> {
+                                AudioSubsDrawerContent(
                                     audioTracks = audioTracks,
                                     selectedAudioTrack = selectedAudioTrack,
                                     onSelectAudioTrack = onSelectAudioTrack,
-                                    dialogueBoostLevel = dialogueBoostLevel,
-                                    onSelectDialogueBoost = onSelectDialogueBoost,
-                                    isNightModeDrcEnabled = isNightModeDrcEnabled,
-                                    onToggleNightModeDrc = onToggleNightModeDrc
-                                )
-                            }
-                            PlayerSidePanelType.SUBTITLES -> {
-                                SubtitlesOnlyTabContent(
                                     subtitles = subtitles,
                                     selectedSubtitle = selectedSubtitle,
                                     onSelectSubtitle = onSelectSubtitle,
@@ -373,25 +851,8 @@ fun PlayerSidePanel(
                                     onSetSubtitleSize = onSetSubtitleSize,
                                     onSetSubtitleColor = onSetSubtitleColor,
                                     onSetSubtitleBackground = onSetSubtitleBackground,
-                                    onSetSubtitleOutline = onSetSubtitleOutline
-                                )
-                            }
-                            PlayerSidePanelType.AUDIO_SUBTITLES -> {
-                                AudioSubtitlesTabContent(
-                                    audioTracks = audioTracks,
-                                    selectedAudioTrack = selectedAudioTrack,
-                                    onSelectAudioTrack = onSelectAudioTrack,
-                                    subtitles = subtitles,
-                                    selectedSubtitle = selectedSubtitle,
-                                    onSelectSubtitle = onSelectSubtitle,
-                                    subtitleOffsetMs = subtitleOffsetMs,
-                                    onAdjustSubtitleOffset = onAdjustSubtitleOffset,
-                                    onResetSubtitleOffset = onResetSubtitleOffset,
-                                    isSearchingExternalSubtitles = isSearchingExternalSubtitles,
-                                    subtitleSearchLanguage = subtitleSearchLanguage,
-                                    onSelectSubtitleSearchLanguage = onSelectSubtitleSearchLanguage,
-                                    onSearchExternalSubtitles = onSearchExternalSubtitles,
-                                    onPickLocalSubtitle = onPickLocalSubtitle
+                                    onSetSubtitleOutline = onSetSubtitleOutline,
+                                    onInteraction = onInteraction
                                 )
                             }
                             PlayerSidePanelType.SOURCES -> {
@@ -400,6 +861,7 @@ fun PlayerSidePanel(
                                     selectedServer = selectedServer,
                                     isSearching = isSearchingStreams,
                                     onSelectServer = { server ->
+                                        onInteraction()
                                         onSelectServer(server)
                                         onDismiss()
                                     }
@@ -408,42 +870,78 @@ fun PlayerSidePanel(
                             PlayerSidePanelType.SPEED -> {
                                 SpeedTabContent(
                                     playbackSpeed = playbackSpeed,
-                                    onSelectSpeed = onSelectSpeed
+                                    onSelectSpeed = { spd ->
+                                        onInteraction()
+                                        onSelectSpeed(spd)
+                                    }
                                 )
                             }
                             PlayerSidePanelType.SETTINGS -> {
                                 PlayerSettingsPanelContent(
                                     aspectRatioMode = aspectRatioMode,
-                                    onSelectAspectRatio = onSelectAspectRatio,
+                                    onSelectAspectRatio = { ar ->
+                                        onInteraction()
+                                        onSelectAspectRatio(ar)
+                                    },
                                     videoDecoderMode = videoDecoderMode,
                                     activeVideoDecoderName = activeVideoDecoderName,
-                                    onSelectVideoDecoderMode = onSelectVideoDecoderMode,
-                                    onOpenSleepTimer = onOpenSleepTimer,
+                                    onSelectVideoDecoderMode = { mode ->
+                                        onInteraction()
+                                        onSelectVideoDecoderMode(mode)
+                                    },
+                                    onOpenSleepTimer = {
+                                        onInteraction()
+                                        onOpenSleepTimer()
+                                    },
                                     isPipSupported = isPipSupported,
-                                    onEnterPip = onEnterPip,
-                                    onLockScreen = onLockScreen,
+                                    onEnterPip = {
+                                        onInteraction()
+                                        onEnterPip()
+                                    },
+                                    onLockScreen = {
+                                        onInteraction()
+                                        onLockScreen()
+                                    },
                                     seekIntervalSeconds = seekIntervalSeconds,
-                                    onSelectSeekInterval = onSelectSeekInterval,
+                                    onSelectSeekInterval = { sec ->
+                                        onInteraction()
+                                        onSelectSeekInterval(sec)
+                                    },
                                     smartFailoverEnabled = smartFailoverEnabled,
-                                    onToggleSmartFailover = onToggleSmartFailover,
+                                    onToggleSmartFailover = { enabled ->
+                                        onInteraction()
+                                        onToggleSmartFailover(enabled)
+                                    },
                                     dialogueBoostLevel = dialogueBoostLevel,
-                                    onSelectDialogueBoost = onSelectDialogueBoost,
+                                    onSelectDialogueBoost = { boost ->
+                                        onInteraction()
+                                        onSelectDialogueBoost(boost)
+                                    },
                                     isNightModeDrcEnabled = isNightModeDrcEnabled,
-                                    onToggleNightModeDrc = onToggleNightModeDrc
+                                    onToggleNightModeDrc = { enabled ->
+                                        onInteraction()
+                                        onToggleNightModeDrc(enabled)
+                                    }
                                 )
                             }
                             PlayerSidePanelType.SLEEP_TIMER -> {
                                 SleepTimerTabContent(
                                     selectedSleepTimer = selectedSleepTimer,
                                     sleepTimerRemainingSeconds = sleepTimerRemainingSeconds,
-                                    onSelectSleepTimer = onSelectSleepTimer
+                                    onSelectSleepTimer = { opt ->
+                                        onInteraction()
+                                        onSelectSleepTimer(opt)
+                                    }
                                 )
                             }
                             PlayerSidePanelType.VIDEO_QUALITY -> {
                                 QualityTabContent(
                                     qualities = qualities,
                                     selectedQuality = selectedQuality ?: VideoQualityOption("auto", "Auto (Adaptive)", isAuto = true),
-                                    onSelectQuality = onSelectQuality
+                                    onSelectQuality = { q ->
+                                        onInteraction()
+                                        onSelectQuality(q)
+                                    }
                                 )
                             }
                             else -> {}

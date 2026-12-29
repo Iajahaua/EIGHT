@@ -61,7 +61,7 @@ class PlayerControlsModernizationTest {
     }
 
     @Test
-    fun testSpeedAccordionExpandsToLeftAndSelectsSpeed() {
+    fun testSpeedButtonCyclesSpeedOnTap() {
         var selectedSpeed = 1.0f
 
         composeTestRule.setContent {
@@ -88,22 +88,18 @@ class PlayerControlsModernizationTest {
             }
         }
 
-        // Initially compact shows "Speed"
-        composeTestRule.onNodeWithText("Speed").assertExists()
+        composeTestRule.onNodeWithText("1.0x").assertExists()
+        composeTestRule.onNodeWithText("1.0x").performClick()
 
-        // Tap Speed to expand accordion
-        composeTestRule.onNodeWithText("Speed").performClick()
-
-        // After expansion, options 0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x are exposed
-        composeTestRule.onNodeWithText("1.5x").assertExists()
-        composeTestRule.onNodeWithText("1.5x").performClick()
-
-        assertEquals(1.5f, selectedSpeed, 0.001f)
+        assertEquals(1.25f, selectedSpeed, 0.001f)
     }
 
     @Test
-    fun testAspectRatioAccordionExpandsAndSelectsMode() {
-        var selectedMode: AspectRatioMode = AspectRatioMode.FIT
+    fun testBottomBarRendersTvActionsAndNextEpisode() {
+        var episodesOpened = false
+        var audioSubsOpened = false
+        var sourcesOpened = false
+        var nextEpisodeClicked = false
 
         composeTestRule.setContent {
             EuthopiarTheme {
@@ -115,32 +111,31 @@ class PlayerControlsModernizationTest {
                     bufferedPositionMs = 30000L,
                     scrubPositionMs = 10000L,
                     playbackSpeed = 1.0f,
-                    isTvSeries = false,
-                    hasNextEpisode = false,
+                    isTvSeries = true,
+                    hasNextEpisode = true,
                     aspectRatioMode = AspectRatioMode.FIT,
                     onScrubStart = {},
                     onScrubProgress = {},
                     onScrubEnd = {},
+                    onOpenEpisodes = { episodesOpened = true },
+                    onOpenSources = { sourcesOpened = true },
                     onOpenSpeed = {},
-                    onOpenAudioSubtitles = {},
-                    onSelectAspectRatio = { mode -> selectedMode = mode },
+                    onOpenAudioSubtitles = { audioSubsOpened = true },
                     onOpenSettings = {},
-                    onNextEpisode = {}
+                    onNextEpisode = { nextEpisodeClicked = true }
                 )
             }
         }
 
-        // Initially compact shows "Fit"
-        composeTestRule.onNodeWithText("Fit").assertExists()
+        composeTestRule.onNodeWithText("Episodes").performClick()
+        composeTestRule.onNodeWithText("Audio & Subs").performClick()
+        composeTestRule.onNodeWithText("Sources").performClick()
+        composeTestRule.onNodeWithText("Next Ep").performClick()
 
-        // Tap Fit to expand accordion
-        composeTestRule.onNodeWithText("Fit").performClick()
-
-        // After expansion, "Fill", "16:9", "Stretch" are exposed
-        composeTestRule.onNodeWithText("Fill").assertExists()
-        composeTestRule.onNodeWithText("Fill").performClick()
-
-        assertEquals(AspectRatioMode.ZOOM, selectedMode)
+        assertTrue(episodesOpened)
+        assertTrue(audioSubsOpened)
+        assertTrue(sourcesOpened)
+        assertTrue(nextEpisodeClicked)
     }
 
     @Test
@@ -246,13 +241,13 @@ class PlayerControlsModernizationTest {
 
         // Duplicate Quality pill is intentionally omitted from the bottom bar (lives in Settings sheet)
         composeTestRule.onNodeWithText("1080p").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Speed").assertExists()
-        composeTestRule.onNodeWithText("Speed").performClick()
-        assertTrue("Speed pill was clicked", speedOpened)
+        composeTestRule.onNodeWithText("1.0x").assertExists()
+        composeTestRule.onNodeWithText("1.0x").performClick()
+        assertTrue("Speed button was clicked", speedOpened)
     }
 
     @Test
-    fun testPlayerBottomControlsHidesRightQuickPillsWhenOverlayActive() {
+    fun testPlayerBottomControlsOmitsTvActionsForMovies() {
         composeTestRule.setContent {
             EuthopiarTheme {
                 PlayerBottomControls(
@@ -278,7 +273,10 @@ class PlayerControlsModernizationTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Speed").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Episodes").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Next Ep").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Audio & Subs").assertExists()
+        composeTestRule.onNodeWithText("Sources").assertExists()
     }
 
     @Test

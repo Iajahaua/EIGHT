@@ -1,5 +1,4 @@
 package com.bynge.ui.library
-import com.bynge.ui.icons.ByngeIcons
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -11,19 +10,21 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,20 +35,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -57,53 +63,102 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bynge.core.model.MediaType
+import com.bynge.data.local.AppDatabase
+import com.bynge.data.local.ReminderEntity
 import com.bynge.data.repository.Playlist
+import com.bynge.data.repository.PlaylistRepository
 import com.bynge.download.DownloadItem
 import com.bynge.download.DownloadState
 import com.bynge.download.StorageStats
+import com.bynge.ui.components.AppAsyncImage
 import com.bynge.ui.components.EuthopiarDialogMultiItemRow
 import com.bynge.ui.components.EuthopiarDialogSingleItemRow
 import com.bynge.ui.components.EuthopiarGlassDialog
 import com.bynge.ui.components.LocalSnackbarController
+import com.bynge.ui.icons.ByngeIcons
+import com.bynge.ui.icons.LucideIcons
 import com.bynge.ui.library.components.CreatePlaylistDialog
-import com.bynge.ui.library.components.LibraryAmbientHazeBackground
 import com.bynge.ui.library.components.LibraryGlassPill
 import com.bynge.ui.library.components.LibraryHairlineDivider
 import com.bynge.ui.library.components.libraryGlassSurface
 import com.bynge.ui.library.tabs.DownloadsLedgerTab
+import com.bynge.ui.library.tabs.PlaylistColorPickerDialog
 import com.bynge.ui.library.tabs.PlaylistDetailView
-import com.bynge.ui.library.tabs.PlaylistsTab
+import com.bynge.ui.library.tabs.PlaylistFolderGlyph
+import com.bynge.ui.library.tabs.PlaylistFolderRow
+import com.bynge.ui.library.tabs.RenamePlaylistDialog
 import com.bynge.ui.library.tabs.SavedWallTab
+import com.bynge.ui.theme.AmoledBackground
+import com.bynge.ui.theme.AmoledSurfaceLow
+import com.bynge.ui.theme.AppFontFamily
+import com.bynge.ui.theme.Background
+import com.bynge.ui.theme.BorderHairlineAmoled
 import com.bynge.ui.theme.Dimens
+import com.bynge.ui.theme.DisplayFontFamily
 import com.bynge.ui.theme.EuthopiarColors
 import com.bynge.ui.theme.EuthopiarMotionTokens
+import com.bynge.ui.theme.LocalAmoledMode
+import com.bynge.ui.theme.LocalNavigationLayout
 import com.bynge.ui.theme.LocalReduceMotion
 import com.bynge.ui.theme.LocalWindowDimensions
 import com.bynge.ui.theme.Motion
-import com.bynge.ui.theme.QuietRecedeMotionTokens
+import com.bynge.ui.theme.Outline
+import com.bynge.ui.theme.PlaylistFolderColors
 import com.bynge.ui.theme.ShapeCard
+import com.bynge.ui.theme.SurfaceLow
+import com.bynge.ui.theme.TextPrimary
+import com.bynge.ui.theme.TextSecondary
 import com.bynge.ui.theme.adaptiveHorizontalSafePadding
 import com.bynge.ui.theme.performQuietRemovalHaptic
 import com.bynge.ui.theme.pressable
 import com.bynge.ui.theme.tabularNumbers
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private fun mapInitialFilterToSubView(filter: LibraryFilter?): LibraryFilter? = when (filter) {
+    LibraryFilter.DOWNLOADS -> LibraryFilter.DOWNLOADS
+    LibraryFilter.HISTORY, LibraryFilter.WATCHING -> LibraryFilter.HISTORY
+    LibraryFilter.FAVORITES -> LibraryFilter.FAVORITES
+    LibraryFilter.WATCHLIST, LibraryFilter.TO_BE_WATCHED -> LibraryFilter.WATCHLIST
+    LibraryFilter.COMPLETED -> LibraryFilter.COMPLETED
+    LibraryFilter.ALL, null -> null
+}
+
+private fun formatUpcomingDate(releaseDateIso: String?, todayIso: String): String {
+    val iso = releaseDateIso?.trim().orEmpty()
+    if (iso.isEmpty()) return "TBA"
+    if (iso == todayIso) return "Today"
+    return try {
+        val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso)
+        if (parsed != null) SimpleDateFormat("MMM d", Locale.US).format(parsed) else iso
+    } catch (_: Exception) {
+        iso
+    }
+}
 
 @Composable
 fun LibraryScreen(
@@ -116,7 +171,7 @@ fun LibraryScreen(
 ) {
     LibraryScreen(
         onMediaClick = onMediaClick,
-        onPlayMedia = { mId, title, epTitle, season, episode, type, prov, epData ->
+        onPlayMedia = { mId, title, epTitle, season, episode, type, _, _ ->
             onPlayMedia(mId, title, epTitle, season, episode, type)
         },
         onPlayDownload = null,
@@ -137,18 +192,23 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
     val view = LocalView.current
     val windowDimensions = LocalWindowDimensions.current
+    val navLayout = LocalNavigationLayout.current
     val reduceMotion = LocalReduceMotion.current
+    val isAmoled = LocalAmoledMode.current
     val snackbarController = LocalSnackbarController.current
     val navbarVisible = com.bynge.ui.navigation.LocalNavbarVisible.current
 
     val hazeState = remember { HazeState() }
+    val bgColor = if (isAmoled) AmoledBackground else Background
+    val cardBg = if (isAmoled) AmoledSurfaceLow else SurfaceLow
+    val borderColor = if (isAmoled) BorderHairlineAmoled else Outline
 
-    // State collections
+    // State collections (all live, zero mock data)
     val downloads by viewModel.downloads.collectAsState()
     val downloadsMap by viewModel.downloadsMap.collectAsState()
     val items by viewModel.items.collectAsState()
@@ -163,443 +223,830 @@ fun LibraryScreen(
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
     val selectedItemIds by viewModel.selectedItemIds.collectAsState()
     val selectedFilter by viewModel.selectedFilter.collectAsState()
-    val persistedLastTab by viewModel.libraryLastTab.collectAsState(initial = 1)
 
     val storageStats by produceState<StorageStats?>(initialValue = null, downloads) {
         value = viewModel.getStorageStats()
     }
 
-    // Determine initial tab from initialFilter if provided, else persisted last tab
-    var initialTabApplied by rememberSaveable { mutableStateOf(false) }
-    val initialPage = when (initialFilter) {
-        LibraryFilter.DOWNLOADS -> 0
-        LibraryFilter.HISTORY, LibraryFilter.WATCHING -> 1
-        else -> 1
+    // Active filtered sub-view (null = main EIGHT Library dashboard)
+    var activeSubViewName by rememberSaveable {
+        mutableStateOf(mapInitialFilterToSubView(initialFilter)?.name)
+    }
+    val activeSubView: LibraryFilter? = activeSubViewName?.let { name ->
+        runCatching { LibraryFilter.valueOf(name) }.getOrNull()
     }
 
-    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { 3 })
+    // Sync deep-link initialFilter cleanly
+    LaunchedEffect(initialFilter) {
+        if (initialFilter != null) {
+            val mapped = mapInitialFilterToSubView(initialFilter)
+            activeSubViewName = mapped?.name
+            if (mapped != null && mapped != LibraryFilter.DOWNLOADS) {
+                viewModel.selectFilter(mapped)
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.refreshReminderAirDates()
     }
 
-    LaunchedEffect(persistedLastTab) {
-        if (!initialTabApplied && initialFilter == null) {
-            initialTabApplied = true
-            if (persistedLastTab in 0..2 && pagerState.currentPage != persistedLastTab) {
-                pagerState.scrollToPage(persistedLastTab)
-            }
+    // Keep ViewModel filter aligned when restoring a saved sub-view after rotation
+    LaunchedEffect(activeSubView) {
+        if (activeSubView != null && activeSubView != LibraryFilter.DOWNLOADS && selectedFilter != activeSubView) {
+            viewModel.selectFilter(activeSubView)
         }
     }
 
-    LaunchedEffect(pagerState.currentPage) {
-        viewModel.saveLastTab(pagerState.currentPage)
-        if (isSelectionMode) {
-            viewModel.exitSelectionMode()
-        }
-    }
-
-    LaunchedEffect(initialFilter) {
-        if (initialFilter != null) {
-            val target = when (initialFilter) {
-                LibraryFilter.DOWNLOADS -> 0
-                LibraryFilter.HISTORY, LibraryFilter.WATCHING -> 1
-                else -> 1
-            }
-            if (pagerState.currentPage != target) {
-                pagerState.scrollToPage(target)
-            }
-        }
-    }
-
-    // Preserve scroll positions per tab
+    // Preserve scroll states
+    val dashboardListState = rememberLazyListState()
     val downloadsListState = rememberLazyListState()
     val savedGridState = rememberLazyGridState()
-    val playlistsGridState = rememberLazyGridState()
 
-    // Active download indicator (subtle 5dp white dot next to Downloads tab)
     val hasActiveDownloads = remember(downloads) {
         downloads.any { it.state == DownloadState.DOWNLOADING || it.state == DownloadState.QUEUED }
     }
 
-    // Playlist detail view state
-    var selectedPlaylistForDetail by remember { mutableStateOf<Playlist?>(null) }
+    // User playlists first, then smart system playlists so every playlist is rendered cleanly
+    val orderedPlaylists = remember(playlists) {
+        playlists.filter { !it.isSystem } + playlists.filter { it.isSystem }
+    }
+
+    // Live playlist detail lookup by ID so renames/colors/removals stay fresh
+    var selectedPlaylistIdForDetail by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedPlaylistForDetail = remember(selectedPlaylistIdForDetail, playlists) {
+        selectedPlaylistIdForDetail?.let { id -> playlists.firstOrNull { it.id == id } }
+    }
+
+    // Dialog states
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showConfirmDeleteDialog by remember { mutableStateOf(false) }
+    var playlistPendingDelete by remember { mutableStateOf<Playlist?>(null) }
+    var playlistPendingRename by remember { mutableStateOf<Playlist?>(null) }
+    var playlistPendingRecolor by remember { mutableStateOf<Playlist?>(null) }
 
-    // Keep navbar hidden during selection mode (including Select All), inside a playlist detail view,
-    // or while the New Playlist sheet / Delete confirmation dialog is open.
     val shouldHideNavbar = isSelectionMode ||
         selectedPlaylistForDetail != null ||
         showCreatePlaylistDialog ||
-        showConfirmDeleteDialog
+        showConfirmDeleteDialog ||
+        playlistPendingDelete != null ||
+        playlistPendingRename != null ||
+        playlistPendingRecolor != null
 
-    androidx.compose.runtime.DisposableEffect(shouldHideNavbar, windowDimensions.useSideNavigationRail) {
+    DisposableEffect(shouldHideNavbar, windowDimensions.useSideNavigationRail) {
         navbarVisible.value = !shouldHideNavbar
         onDispose {
             navbarVisible.value = true
         }
     }
 
-    // First in-progress item for Continue Card
     val continueWatchingItem = remember(continueWatchingList) {
         continueWatchingList.firstOrNull { !it.isCompleted && it.currentPositionMs > 1000L }
     }
 
-    // Back handling
-    BackHandler(enabled = isSelectionMode || selectedPlaylistForDetail != null) {
-        if (selectedPlaylistForDetail != null) {
-            selectedPlaylistForDetail = null
-        } else if (isSelectionMode) {
-            viewModel.exitSelectionMode()
+    val openSubView: (LibraryFilter) -> Unit = { filter ->
+        viewModel.exitSelectionMode()
+        if (filter != LibraryFilter.DOWNLOADS) {
+            viewModel.selectFilter(filter)
         }
+        activeSubViewName = filter.name
+    }
+
+    val playPlaylistFromStart: (Playlist) -> Unit = { pl ->
+        val firstUnfinished = pl.items.firstOrNull { item ->
+            val h = historyMap[item.mediaId]
+            h == null || !h.isCompleted
+        } ?: pl.items.firstOrNull()
+
+        if (firstUnfinished != null) {
+            val h = historyMap[firstUnfinished.mediaId]
+            val s = h?.seasonNumber ?: (if (firstUnfinished.isTvSeries) 1 else null)
+            val ep = h?.episodeNumber ?: (if (firstUnfinished.isTvSeries) 1 else null)
+            val epTitle = h?.episodeTitle ?: firstUnfinished.episodeTitle
+            val epData = h?.episodeData ?: firstUnfinished.episodeData
+                ?: (if (firstUnfinished.isTvSeries) "${firstUnfinished.mediaId}:$s:$ep" else firstUnfinished.mediaId)
+            val type = if (firstUnfinished.isTvSeries) MediaType.TV_SERIES else MediaType.MOVIE
+
+            viewModel.updatePlaylistLastPlayed(pl.id)
+            onPlayMedia(
+                firstUnfinished.mediaId,
+                firstUnfinished.title,
+                epTitle,
+                s,
+                ep,
+                type,
+                firstUnfinished.provider,
+                epData
+            )
+        }
+    }
+
+    BackHandler(enabled = selectedPlaylistForDetail != null || isSelectionMode || activeSubView != null) {
+        when {
+            selectedPlaylistForDetail != null -> selectedPlaylistIdForDetail = null
+            isSelectionMode -> viewModel.exitSelectionMode()
+            activeSubView != null -> {
+                viewModel.exitSelectionMode()
+                activeSubViewName = null
+            }
+        }
+    }
+
+    val todayIso = remember {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
 
     CompositionLocalProvider(
         com.bynge.ui.longpress.LocalLongPressHazeState provides hazeState
     ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        LibraryAmbientHazeBackground(
-            tabIndex = pagerState.currentPage,
-            hazeState = hazeState,
-            modifier = Modifier.fillMaxSize()
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(bgColor)
         ) {
-        AnimatedContent(
-            targetState = selectedPlaylistForDetail,
-            transitionSpec = {
-                if (reduceMotion) {
-                    EnterTransition.None.togetherWith(ExitTransition.None)
-                } else if (targetState != null) {
-                    (slideInHorizontally(
-                        animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
-                        initialOffsetX = { fullWidth -> fullWidth }
-                    ) + fadeIn(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint))).togetherWith(
-                        slideOutHorizontally(
-                            animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
-                            targetOffsetX = { fullWidth -> -fullWidth / 4 }
-                        ) + fadeOut(tween(Motion.DurationExit, easing = Motion.EaseOutQuint))
-                    )
-                } else {
-                    (slideInHorizontally(
-                        animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
-                        initialOffsetX = { fullWidth -> -fullWidth / 4 }
-                    ) + fadeIn(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint))).togetherWith(
-                        slideOutHorizontally(
-                            animationSpec = tween(Motion.DurationEnter, easing = Motion.DrawerCurve),
-                            targetOffsetX = { fullWidth -> fullWidth }
-                        ) + fadeOut(tween(Motion.DurationExit, easing = Motion.EaseOutQuint))
-                    )
-                }
-            },
-            label = "playlistTransition",
-            modifier = Modifier.fillMaxSize()
-        ) { currentPlaylist ->
-            if (currentPlaylist != null) {
-                // Full-screen Playlist Detail Screen
-                PlaylistDetailView(
-                    playlist = currentPlaylist,
-                    historyMap = historyMap,
-                    onBack = { selectedPlaylistForDetail = null },
-                    onResumeAll = {
-                        val firstUnfinished = currentPlaylist.items.firstOrNull { item ->
-                            val h = historyMap[item.mediaId]
-                            h == null || !h.isCompleted
-                        } ?: currentPlaylist.items.firstOrNull()
-
-                        if (firstUnfinished != null) {
-                            val h = historyMap[firstUnfinished.mediaId]
-                            val s = h?.seasonNumber ?: (if (firstUnfinished.isTvSeries) 1 else null)
-                            val ep = h?.episodeNumber ?: (if (firstUnfinished.isTvSeries) 1 else null)
-                            val epTitle = h?.episodeTitle ?: firstUnfinished.episodeTitle
-                            val epData = h?.episodeData ?: firstUnfinished.episodeData ?: (if (firstUnfinished.isTvSeries) "${firstUnfinished.mediaId}:$s:$ep" else firstUnfinished.mediaId)
-                            val type = if (firstUnfinished.isTvSeries) MediaType.TV_SERIES else MediaType.MOVIE
-
-                            viewModel.updatePlaylistLastPlayed(currentPlaylist.id)
-                            onPlayMedia(firstUnfinished.mediaId, firstUnfinished.title, epTitle, s, ep, type, firstUnfinished.provider, epData)
-                        }
-                    },
-                    onDownloadAll = {
-                        snackbarController.show("Downloading all available titles in ${currentPlaylist.title}")
-                    },
-                    onPlayItem = { item, history ->
-                        val s = history?.seasonNumber ?: (if (item.isTvSeries) 1 else null)
-                        val ep = history?.episodeNumber ?: (if (item.isTvSeries) 1 else null)
-                        val epTitle = history?.episodeTitle ?: item.episodeTitle
-                        val epData = history?.episodeData ?: item.episodeData ?: (if (item.isTvSeries) "${item.mediaId}:$s:$ep" else item.mediaId)
-                        val type = if (item.isTvSeries) MediaType.TV_SERIES else MediaType.MOVIE
-
-                        viewModel.updatePlaylistLastPlayed(currentPlaylist.id)
-                        onPlayMedia(item.mediaId, item.title, epTitle, s, ep, type, item.provider, epData)
-                    },
-                    onDeletePlaylist = { id ->
-                        viewModel.deletePlaylist(id)
-                        selectedPlaylistForDetail = null
-                    },
-                    onRemoveItem = { itemKey ->
-                        viewModel.removeItemFromPlaylist(currentPlaylist.id, itemKey)
-                    },
-                    hazeState = hazeState
-                )
-            } else {
-            Column(
-                modifier = Modifier.fillMaxSize()
+            // Flat Obsidian content root captured for downstream glass/navbar blur
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(state = hazeState)
+                    .background(bgColor)
             ) {
-                // 1. Pinned Header: "Library" left, "Select" right (or "{N} selected" / "Done")
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .adaptiveHorizontalSafePadding(
-                            baseStart = windowDimensions.horizontalMargin,
-                            baseEnd = windowDimensions.horizontalMargin
-                        )
-                        .padding(vertical = if (windowDimensions.isCompactHeight) 8.dp else 12.dp)
-                ) {
-                    val isDownloadsTab = pagerState.currentPage == 0
-                    val selectableIds = remember(isDownloadsTab, downloads, items, isOfflineOnly, downloadsMap) {
-                        if (isDownloadsTab) {
-                            downloads.map { it.id }.toSet()
-                        } else if (isOfflineOnly) {
-                            items.filter { item ->
-                                val dl = downloadsMap[item.mediaId] ?: downloadsMap[item.id]
-                                dl?.state == com.bynge.download.DownloadState.COMPLETED
-                            }.map { it.id }.toSet()
-                        } else {
-                            items.map { it.id }.toSet()
+                AnimatedContent(
+                    targetState = Triple(selectedPlaylistForDetail?.id, activeSubView, selectedPlaylistForDetail),
+                    contentKey = { (plId, subView, _) ->
+                        when {
+                            plId != null -> "playlist_$plId"
+                            subView != null -> "subview_${subView.name}"
+                            else -> "dashboard"
                         }
-                    }
-                    val canSelect = (pagerState.currentPage == 0 || pagerState.currentPage == 1) && selectableIds.isNotEmpty()
-
-                    Crossfade(
-                        targetState = isSelectionMode,
-                        animationSpec = if (reduceMotion) snap() else tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
-                        label = "headerCrossfade"
-                    ) { selectionModeActive ->
-                        if (!selectionModeActive) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Library",
-                                    style = if (windowDimensions.isCompactHeight) {
-                                        LibraryTypography.pageHeadline.copy(fontSize = 26.sp, lineHeight = 32.sp)
-                                    } else {
-                                        LibraryTypography.pageHeadline
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .weight(1f, fill = false)
-                                        .semantics { heading() }
-                                )
-
-                                // Select action pill (Downloads and Saved only)
-                                if (canSelect) {
-                                    Spacer(modifier = Modifier.width(Dimens.spacing8))
-                                    LibraryGlassPill(
-                                        text = "Select",
-                                        onClick = {
-                                            if (!reduceMotion) {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            }
-                                            viewModel.startSelectionMode()
-                                        },
-                                        hazeState = hazeState
+                    },
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            EnterTransition.None.togetherWith(ExitTransition.None)
+                        } else {
+                            val enteringDetail = targetState.first != null ||
+                                (initialState.second == null && targetState.second != null)
+                            if (enteringDetail) {
+                                (slideInHorizontally(
+                                    animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
+                                    initialOffsetX = { it }
+                                ) + fadeIn(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint)))
+                                    .togetherWith(
+                                        slideOutHorizontally(
+                                            animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
+                                            targetOffsetX = { -it / 4 }
+                                        ) + fadeOut(tween(Motion.DurationExit, easing = Motion.EaseOutQuint))
                                     )
+                            } else {
+                                (slideInHorizontally(
+                                    animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
+                                    initialOffsetX = { -it / 4 }
+                                ) + fadeIn(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint)))
+                                    .togetherWith(
+                                        slideOutHorizontally(
+                                            animationSpec = tween(Motion.DurationEnter, easing = Motion.DrawerCurve),
+                                            targetOffsetX = { it }
+                                        ) + fadeOut(tween(Motion.DurationExit, easing = Motion.EaseOutQuint))
+                                    )
+                            }
+                        }
+                    },
+                    label = "libraryRouteTransition",
+                    modifier = Modifier.fillMaxSize()
+                ) { (_, currentSubView, currentPlaylist) ->
+                    when {
+                        // 1. Full-screen Playlist Detail View
+                        currentPlaylist != null -> {
+                            PlaylistDetailView(
+                                playlist = currentPlaylist,
+                                historyMap = historyMap,
+                                onBack = { selectedPlaylistIdForDetail = null },
+                                onResumeAll = { playPlaylistFromStart(currentPlaylist) },
+                                onDownloadAll = {
+                                    snackbarController.show("Downloading all available titles in ${sanitizeTitle(currentPlaylist.title)}")
+                                },
+                                onPlayItem = { item, history ->
+                                    val s = history?.seasonNumber ?: (if (item.isTvSeries) 1 else null)
+                                    val ep = history?.episodeNumber ?: (if (item.isTvSeries) 1 else null)
+                                    val epTitle = history?.episodeTitle ?: item.episodeTitle
+                                    val epData = history?.episodeData ?: item.episodeData
+                                        ?: (if (item.isTvSeries) "${item.mediaId}:$s:$ep" else item.mediaId)
+                                    val type = if (item.isTvSeries) MediaType.TV_SERIES else MediaType.MOVIE
+
+                                    viewModel.updatePlaylistLastPlayed(currentPlaylist.id)
+                                    onPlayMedia(item.mediaId, item.title, epTitle, s, ep, type, item.provider, epData)
+                                },
+                                onDeletePlaylist = { id ->
+                                    viewModel.deletePlaylist(id)
+                                    selectedPlaylistIdForDetail = null
+                                },
+                                onRemoveItem = { itemKey ->
+                                    viewModel.removeItemFromPlaylist(currentPlaylist.id, itemKey)
+                                },
+                                hazeState = hazeState
+                            )
+                        }
+
+                        // 2. Dedicated Filtered Sub-View (History / Favorites / Downloads / Watchlist)
+                        currentSubView != null -> {
+                            val isDownloadsView = currentSubView == LibraryFilter.DOWNLOADS
+                            val selectableIds = remember(isDownloadsView, downloads, items, isOfflineOnly, downloadsMap) {
+                                if (isDownloadsView) {
+                                    downloads.map { it.id }.toSet()
+                                } else if (isOfflineOnly) {
+                                    items.filter { item ->
+                                        val dl = downloadsMap[item.mediaId] ?: downloadsMap[item.id]
+                                        dl?.state == DownloadState.COMPLETED
+                                    }.map { it.id }.toSet()
+                                } else {
+                                    items.map { it.id }.toSet()
                                 }
                             }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val count = selectedItemIds.size
-                                val allSelected = selectableIds.isNotEmpty() && selectedItemIds.containsAll(selectableIds)
 
-                                AnimatedContent(
-                                    targetState = count,
-                                    transitionSpec = {
-                                        if (reduceMotion) {
-                                            EnterTransition.None.togetherWith(ExitTransition.None)
-                                        } else if (targetState > initialState) {
-                                            (slideInVertically(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint)) { it / 2 } + fadeIn(tween(Motion.DurationEnter)))
-                                                .togetherWith(slideOutVertically(tween(Motion.DurationExit)) { -it / 2 } + fadeOut(tween(Motion.DurationExit)))
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                // Crisp `← Library` header + Selection controls
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .statusBarsPadding()
+                                        .adaptiveHorizontalSafePadding(
+                                            baseStart = windowDimensions.horizontalMargin,
+                                            baseEnd = windowDimensions.horizontalMargin
+                                        )
+                                        .padding(top = 8.dp, bottom = 10.dp)
+                                ) {
+                                    Crossfade(
+                                        targetState = isSelectionMode,
+                                        animationSpec = if (reduceMotion) snap() else tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
+                                        label = "subViewHeaderCrossfade"
+                                    ) { selectionActive ->
+                                        if (!selectionActive) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .weight(1f, fill = false)
+                                                        .defaultMinSize(minHeight = 44.dp)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .pressable(
+                                                            scaleDown = 0.97f,
+                                                            role = Role.Button,
+                                                            onClickLabel = "Back to Library",
+                                                            onClick = {
+                                                                viewModel.exitSelectionMode()
+                                                                activeSubViewName = null
+                                                            }
+                                                        )
+                                                        .padding(end = 12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                                        contentDescription = null,
+                                                        tint = TextPrimary,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Text(
+                                                        text = "Library",
+                                                        style = TextStyle(
+                                                            fontFamily = AppFontFamily,
+                                                            fontWeight = FontWeight.Medium,
+                                                            fontSize = 14.sp,
+                                                            color = TextSecondary
+                                                        ),
+                                                        maxLines = 1
+                                                    )
+                                                    Text(
+                                                        text = "  /  ",
+                                                        style = TextStyle(
+                                                            fontFamily = AppFontFamily,
+                                                            fontSize = 14.sp,
+                                                            color = TextSecondary.copy(alpha = 0.45f)
+                                                        )
+                                                    )
+                                                    Text(
+                                                        text = currentSubView.label,
+                                                        style = TextStyle(
+                                                            fontFamily = DisplayFontFamily,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 20.sp,
+                                                            color = TextPrimary
+                                                        ),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.semantics { heading() }
+                                                    )
+                                                }
+
+                                                if (selectableIds.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.width(Dimens.spacing8))
+                                                    LibraryGlassPill(
+                                                        text = "Select",
+                                                        onClick = {
+                                                            if (!reduceMotion) {
+                                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            }
+                                                            viewModel.startSelectionMode()
+                                                        },
+                                                        hazeState = hazeState
+                                                    )
+                                                }
+                                            }
                                         } else {
-                                            (slideInVertically(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint)) { -it / 2 } + fadeIn(tween(Motion.DurationEnter)))
-                                                .togetherWith(slideOutVertically(tween(Motion.DurationExit)) { it / 2 } + fadeOut(tween(Motion.DurationExit)))
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                val count = selectedItemIds.size
+                                                val allSelected = selectableIds.isNotEmpty() && selectedItemIds.containsAll(selectableIds)
+
+                                                Text(
+                                                    text = "$count selected",
+                                                    style = TextStyle(
+                                                        fontFamily = DisplayFontFamily,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 20.sp,
+                                                        color = TextPrimary
+                                                    ).tabularNumbers(),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+
+                                                Spacer(modifier = Modifier.width(Dimens.spacing8))
+
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    if (selectableIds.isNotEmpty()) {
+                                                        LibraryGlassPill(
+                                                            text = if (allSelected) "Deselect all" else "Select all",
+                                                            onClick = {
+                                                                if (!reduceMotion) {
+                                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                }
+                                                                if (isDownloadsView || isOfflineOnly) {
+                                                                    viewModel.selectAllIds(selectableIds)
+                                                                } else {
+                                                                    viewModel.selectAll(items)
+                                                                }
+                                                            },
+                                                            hazeState = hazeState
+                                                        )
+                                                    }
+
+                                                    LibraryGlassPill(
+                                                        text = "Done",
+                                                        onClick = { viewModel.exitSelectionMode() },
+                                                        hazeState = hazeState
+                                                    )
+                                                }
+                                            }
                                         }
-                                    },
-                                    label = "selectedCountAnim",
-                                    modifier = Modifier.weight(1f, fill = false)
-                                ) { currentCount ->
-                                    Text(
-                                        text = "$currentCount selected",
-                                        style = LibraryTypography.pageHeadline.copy(
-                                            fontSize = 22.sp,
-                                            lineHeight = 28.sp
-                                        ).tabularNumbers(),
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    }
                                 }
 
-                                Spacer(modifier = Modifier.width(Dimens.spacing8))
+                                LibraryHairlineDivider()
 
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
                                 ) {
-                                    if (selectableIds.isNotEmpty()) {
-                                        LibraryGlassPill(
-                                            text = if (allSelected) "Deselect all" else "Select all",
-                                            onClick = {
-                                                if (!reduceMotion) {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                }
-                                                if (isDownloadsTab || isOfflineOnly) {
-                                                    viewModel.selectAllIds(selectableIds)
+                                    if (isDownloadsView) {
+                                        DownloadsLedgerTab(
+                                            downloads = downloads,
+                                            storageStats = storageStats,
+                                            isSelectionMode = isSelectionMode,
+                                            selectedIds = selectedItemIds,
+                                            onToggleSelect = { id ->
+                                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.toggleSelection(id)
+                                            },
+                                            onStartSelect = { id ->
+                                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                viewModel.startSelectionMode(id)
+                                            },
+                                            onPlayDownload = { item ->
+                                                if (onPlayDownload != null) {
+                                                    onPlayDownload(item)
                                                 } else {
-                                                    viewModel.selectAll(items)
+                                                    val isTv = item.isTvSeries
+                                                    val epData = item.episodeId ?: item.id
+                                                    onPlayMedia(
+                                                        item.mediaId,
+                                                        item.title,
+                                                        item.subtitle,
+                                                        if (isTv) item.seasonNumber ?: 1 else null,
+                                                        if (isTv) item.episodeNumber ?: 1 else null,
+                                                        if (isTv) MediaType.TV_SERIES else MediaType.MOVIE,
+                                                        item.provider ?: "Offline",
+                                                        epData
+                                                    )
                                                 }
+                                            },
+                                            onPauseDownload = { viewModel.pauseDownload(it) },
+                                            onResumeDownload = { viewModel.resumeDownload(it) },
+                                            onExploreClick = onExploreClick,
+                                            listState = downloadsListState,
+                                            onMediaClick = { mediaId, isTv, provider ->
+                                                onMediaClick(mediaId, if (isTv) MediaType.TV_SERIES else MediaType.MOVIE, provider)
                                             },
                                             hazeState = hazeState
                                         )
-                                    }
+                                    } else {
+                                        SavedWallTab(
+                                            items = items,
+                                            downloadsMap = downloadsMap,
+                                            continueWatchingItem = continueWatchingItem,
+                                            isOfflineOnly = isOfflineOnly,
+                                            onToggleOfflineOnly = { viewModel.toggleOfflineOnly() },
+                                            sortOrder = sortOrder,
+                                            onSelectSortOrder = { viewModel.setSortOrder(it) },
+                                            selectedFilter = currentSubView,
+                                            onSelectFilter = { filter -> openSubView(filter) },
+                                            filterCounts = filterCounts,
+                                            reminders = reminders,
+                                            onRemoveReminder = { viewModel.removeReminder(it) },
+                                            onReminderClick = { rem ->
+                                                val remType = try {
+                                                    MediaType.valueOf(rem.mediaType)
+                                                } catch (_: Exception) {
+                                                    MediaType.MOVIE
+                                                }
+                                                onMediaClick(rem.mediaId, remType, "tmdb")
+                                            },
+                                            onJumpToDownloads = { openSubView(LibraryFilter.DOWNLOADS) },
+                                            isSelectionMode = isSelectionMode,
+                                            selectedIds = selectedItemIds,
+                                            onToggleSelect = { id ->
+                                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.toggleSelection(id)
+                                            },
+                                            onStartSelect = { id ->
+                                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                viewModel.startSelectionMode(id)
+                                            },
+                                            onItemClick = { item ->
+                                                onMediaClick(item.mediaId, item.mediaType, item.provider)
+                                            },
+                                            onPlayHistoryItem = { h ->
+                                                val isTv = h.seasonNumber != null || h.episodeNumber != null ||
+                                                    h.mediaType?.contains("tv", ignoreCase = true) == true
+                                                val s = h.seasonNumber ?: (if (isTv) 1 else null)
+                                                val ep = h.episodeNumber ?: (if (isTv) 1 else null)
+                                                val epData = h.episodeData ?: (if (isTv) "${h.mediaId}:$s:$ep" else h.mediaId)
+                                                val type = if (isTv) MediaType.TV_SERIES else MediaType.MOVIE
 
-                                    LibraryGlassPill(
-                                        text = "Done",
-                                        onClick = { viewModel.exitSelectionMode() },
-                                        hazeState = hazeState
-                                    )
+                                                onPlayMedia(h.mediaId, h.title, h.episodeTitle, s, ep, type, h.provider, epData)
+                                            },
+                                            onHistoryItemClick = { h ->
+                                                val isTv = h.seasonNumber != null || h.episodeNumber != null ||
+                                                    h.mediaType?.contains("tv", ignoreCase = true) == true
+                                                val type = if (isTv) MediaType.TV_SERIES else MediaType.MOVIE
+                                                onMediaClick(h.mediaId, type, h.provider)
+                                            },
+                                            onExploreClick = onExploreClick,
+                                            gridState = savedGridState,
+                                            removalStates = savedRemovalStates,
+                                            hazeState = hazeState,
+                                            showDashboardChrome = false
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                // 2. Tabs Row: Downloads / Saved / Playlists (14sp text with 1.5dp sliding white underline)
-                val tabTitles = listOf("Downloads", "Saved", "Playlists")
-                val tabCoordinates = remember { mutableStateMapOf<Int, androidx.compose.ui.layout.LayoutCoordinates>() }
-                var tabContainerCoordinates by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onGloballyPositioned { tabContainerCoordinates = it }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .adaptiveHorizontalSafePadding(
-                                    baseStart = windowDimensions.horizontalMargin,
-                                    baseEnd = windowDimensions.horizontalMargin
+                        // 3. Main EIGHT Library Dashboard (1:1 match to middle phone reference)
+                        else -> {
+                            val horizontalPad = windowDimensions.horizontalMargin
+                            LazyColumn(
+                                state = dashboardListState,
+                                contentPadding = PaddingValues(
+                                    bottom = navLayout.recommendedBottomContentPadding
                                 ),
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing24),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            tabTitles.forEachIndexed { index, title ->
-                                val isSelected = pagerState.currentPage == index
-                                val pageOffset = (pagerState.currentPage + pagerState.currentPageOffsetFraction) - index
-                                val selectionFraction = (1f - kotlin.math.abs(pageOffset)).coerceIn(0f, 1f)
-                                val textColor = androidx.compose.ui.graphics.lerp(
-                                    EuthopiarColors.TextWhite54,
-                                    Color.White,
-                                    selectionFraction
-                                )
-                                val countColor = androidx.compose.ui.graphics.lerp(
-                                    EuthopiarColors.TextWhite42,
-                                    EuthopiarColors.TextWhite72,
-                                    selectionFraction
-                                )
-
-                                Row(
-                                    modifier = Modifier
-                                        .defaultMinSize(minHeight = Dimens.minTouchTarget)
-                                        .onGloballyPositioned { coordinates ->
-                                            tabCoordinates[index] = coordinates
-                                        }
-                                        .pressable(
-                                            scaleDown = 0.98f,
-                                            role = Role.Tab,
-                                            onClick = {
-                                                if (!isSelected) {
-                                                    if (!reduceMotion) {
-                                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    }
-                                                    coroutineScope.launch {
-                                                        if (reduceMotion) {
-                                                            pagerState.scrollToPage(index)
-                                                        } else {
-                                                            pagerState.animateScrollToPage(index)
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        )
-                                        .padding(vertical = Dimens.spacing12),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .statusBarsPadding()
+                            ) {
+                                // Top display headline: "Library" (NO old tab bar!)
+                                item(key = "library_headline") {
                                     Text(
-                                        text = title,
-                                        style = (if (isSelected) LibraryTypography.tab14Active else LibraryTypography.tab14Inactive).copy(color = textColor),
+                                        text = "Library",
+                                        style = TextStyle(
+                                            fontFamily = DisplayFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = if (windowDimensions.isCompactHeight) 26.sp else 28.sp,
+                                            lineHeight = if (windowDimensions.isCompactHeight) 32.sp else 34.sp,
+                                            letterSpacing = (-0.02).em,
+                                            color = TextPrimary
+                                        ),
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .adaptiveHorizontalSafePadding(
+                                                baseStart = horizontalPad,
+                                                baseEnd = horizontalPad
+                                            )
+                                            .padding(top = 12.dp, bottom = 16.dp)
+                                            .semantics { heading() }
                                     )
+                                }
 
-                                    // Tab counts styled small (11sp) with tabular figures
-                                    val countForTab = when (title) {
-                                        "Downloads" -> downloads.size
-                                        "Saved" -> items.size
-                                        "Playlists" -> playlists.size
-                                        else -> 0
-                                    }
-
-                                    if (countForTab > 0) {
-                                        Spacer(modifier = Modifier.width(Dimens.spacing8))
-                                        AnimatedContent(
-                                            targetState = countForTab,
-                                            transitionSpec = {
-                                                if (reduceMotion) {
-                                                    fadeIn(snap()) togetherWith fadeOut(snap())
-                                                } else {
-                                                    (fadeIn(tween(QuietRecedeMotionTokens.CountBadgeDurationMs)) +
-                                                        slideInVertically(tween(QuietRecedeMotionTokens.CountBadgeDurationMs)) { -it / 2 }) togetherWith
-                                                    (fadeOut(tween(140)) +
-                                                        slideOutVertically(tween(140)) { it / 2 })
-                                                }
-                                            },
-                                            label = "libraryTabCount"
-                                        ) { animatedCount ->
-                                            Text(
-                                                text = "$animatedCount",
-                                                style = LibraryTypography.metadata11.copy(
-                                                    fontSize = 11.sp,
-                                                    color = countColor
-                                                ).tabularNumbers(),
-                                                maxLines = 1
+                                // 2x2 Obsidian Bento Stat Card Grid (History, Favorites, Downloads, Watchlist)
+                                item(key = "library_bento_stats") {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .adaptiveHorizontalSafePadding(
+                                                baseStart = horizontalPad,
+                                                baseEnd = horizontalPad
+                                            ),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            LibraryBentoStatCard(
+                                                label = "History",
+                                                count = filterCounts[LibraryFilter.HISTORY] ?: 0,
+                                                icon = ByngeIcons.History,
+                                                cardBg = cardBg,
+                                                borderColor = borderColor,
+                                                onClick = { openSubView(LibraryFilter.HISTORY) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            LibraryBentoStatCard(
+                                                label = "Favorites",
+                                                count = filterCounts[LibraryFilter.FAVORITES] ?: 0,
+                                                icon = Icons.Outlined.FavoriteBorder,
+                                                cardBg = cardBg,
+                                                borderColor = borderColor,
+                                                onClick = { openSubView(LibraryFilter.FAVORITES) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            LibraryBentoStatCard(
+                                                label = "Downloads",
+                                                count = filterCounts[LibraryFilter.DOWNLOADS] ?: downloads.size,
+                                                icon = ByngeIcons.Download,
+                                                cardBg = cardBg,
+                                                borderColor = borderColor,
+                                                showLiveDot = hasActiveDownloads,
+                                                onClick = { openSubView(LibraryFilter.DOWNLOADS) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            LibraryBentoStatCard(
+                                                label = "Watchlist",
+                                                count = filterCounts[LibraryFilter.WATCHLIST] ?: 0,
+                                                icon = LucideIcons.Bookmark,
+                                                cardBg = cardBg,
+                                                borderColor = borderColor,
+                                                onClick = { openSubView(LibraryFilter.WATCHLIST) },
+                                                modifier = Modifier.weight(1f)
                                             )
                                         }
                                     }
+                                }
 
-                                    // Downloads tab: subtle 4dp live-state dot if any active download
-                                    if (title == "Downloads") {
-                                        AnimatedVisibility(
-                                            visible = hasActiveDownloads,
-                                            enter = if (reduceMotion) fadeIn(snap()) else scaleIn(tween(Motion.DurationMicro)) + fadeIn(tween(Motion.DurationMicro)),
-                                            exit = if (reduceMotion) fadeOut(snap()) else scaleOut(tween(Motion.DurationMicro)) + fadeOut(tween(Motion.DurationMicro))
+                                // Playlists section header: "Playlists" left + "+ New" right
+                                item(key = "library_playlists_header") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .adaptiveHorizontalSafePadding(
+                                                baseStart = horizontalPad,
+                                                baseEnd = horizontalPad
+                                            )
+                                            .padding(top = 24.dp, bottom = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Playlists",
+                                            style = TextStyle(
+                                                fontFamily = DisplayFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 17.sp,
+                                                lineHeight = 22.sp,
+                                                color = TextPrimary
+                                            ),
+                                            modifier = Modifier.semantics { heading() }
+                                        )
+
+                                        Row(
+                                            modifier = Modifier
+                                                .defaultMinSize(minHeight = 36.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .pressable(
+                                                    scaleDown = EuthopiarMotionTokens.PressScaleCompact,
+                                                    role = Role.Button,
+                                                    onClickLabel = "Create new playlist",
+                                                    onClick = { showCreatePlaylistDialog = true }
+                                                )
+                                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Spacer(modifier = Modifier.width(Dimens.spacing8))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(Dimens.spacing4)
-                                                        .clip(CircleShape)
-                                                        .background(Color.White.copy(alpha = 0.85f))
+                                            Icon(
+                                                imageVector = Icons.Outlined.Add,
+                                                contentDescription = null,
+                                                tint = TextSecondary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Text(
+                                                text = "New",
+                                                style = TextStyle(
+                                                    fontFamily = AppFontFamily,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 13.5.sp,
+                                                    color = TextSecondary
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Playlists folder rows
+                                if (orderedPlaylists.isEmpty()) {
+                                    item(key = "library_playlists_empty") {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .adaptiveHorizontalSafePadding(
+                                                    baseStart = horizontalPad,
+                                                    baseEnd = horizontalPad
+                                                )
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(cardBg)
+                                                .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+                                                .pressable(
+                                                    scaleDown = 0.985f,
+                                                    role = Role.Button,
+                                                    onClick = { showCreatePlaylistDialog = true }
+                                                )
+                                                .padding(horizontal = 16.dp, vertical = 18.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                        ) {
+                                            PlaylistFolderGlyph(color = PlaylistFolderColors.Slate)
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(
+                                                    text = "No playlists yet",
+                                                    style = TextStyle(
+                                                        fontFamily = AppFontFamily,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 14.5.sp,
+                                                        color = TextPrimary
+                                                    )
+                                                )
+                                                Text(
+                                                    text = "Tap + New to create a folder",
+                                                    style = TextStyle(
+                                                        fontFamily = AppFontFamily,
+                                                        fontSize = 12.sp,
+                                                        color = TextSecondary
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    items(
+                                        items = orderedPlaylists,
+                                        key = { "dash_pl_${it.id}" }
+                                    ) { playlist ->
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .adaptiveHorizontalSafePadding(
+                                                    baseStart = horizontalPad,
+                                                    baseEnd = horizontalPad
+                                                )
+                                                .padding(bottom = 10.dp)
+                                        ) {
+                                            PlaylistFolderRow(
+                                                playlist = playlist,
+                                                onClick = { selectedPlaylistIdForDetail = playlist.id },
+                                                onOpen = { selectedPlaylistIdForDetail = playlist.id },
+                                                onPlayAll = if (playlist.items.isNotEmpty()) {
+                                                    { playPlaylistFromStart(playlist) }
+                                                } else null,
+                                                onRename = if (!playlist.isSystem) {
+                                                    { playlistPendingRename = playlist }
+                                                } else null,
+                                                onEditColor = if (!playlist.isSystem) {
+                                                    { playlistPendingRecolor = playlist }
+                                                } else null,
+                                                onDelete = if (!playlist.isSystem) {
+                                                    { playlistPendingDelete = playlist }
+                                                } else null
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Upcoming section header
+                                item(key = "library_upcoming_header") {
+                                    Text(
+                                        text = "Upcoming",
+                                        style = TextStyle(
+                                            fontFamily = DisplayFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 17.sp,
+                                            lineHeight = 22.sp,
+                                            color = TextPrimary
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .adaptiveHorizontalSafePadding(
+                                                baseStart = horizontalPad,
+                                                baseEnd = horizontalPad
+                                            )
+                                            .padding(top = 18.dp, bottom = 12.dp)
+                                            .semantics { heading() }
+                                    )
+                                }
+
+                                // Upcoming horizontal poster strip backed by real ReminderDao
+                                item(key = "library_upcoming_strip") {
+                                    if (reminders.isEmpty()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .adaptiveHorizontalSafePadding(
+                                                    baseStart = horizontalPad,
+                                                    baseEnd = horizontalPad
+                                                )
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(cardBg)
+                                                .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+                                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                                        ) {
+                                            Text(
+                                                text = "Tap Remind Me on upcoming titles to track releases here",
+                                                style = TextStyle(
+                                                    fontFamily = AppFontFamily,
+                                                    fontWeight = FontWeight.Normal,
+                                                    fontSize = 13.sp,
+                                                    lineHeight = 18.sp,
+                                                    color = TextSecondary
+                                                )
+                                            )
+                                        }
+                                    } else {
+                                        LazyRow(
+                                            contentPadding = PaddingValues(
+                                                start = horizontalPad + navLayout.sideRailStartClearance,
+                                                end = horizontalPad
+                                            ),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            items(
+                                                items = reminders,
+                                                key = { "upcoming_rem_${it.id}" }
+                                            ) { rem ->
+                                                UpcomingReminderPosterCard(
+                                                    reminder = rem,
+                                                    todayIso = todayIso,
+                                                    cardBg = cardBg,
+                                                    borderColor = borderColor,
+                                                    onCardClick = {
+                                                        val remType = try {
+                                                            MediaType.valueOf(rem.mediaType)
+                                                        } catch (_: Exception) {
+                                                            MediaType.MOVIE
+                                                        }
+                                                        onMediaClick(rem.mediaId, remType, "tmdb")
+                                                    },
+                                                    onToggleReminder = {
+                                                        val snapshot = rem
+                                                        viewModel.removeReminder(snapshot.id)
+                                                        snackbarController.show(
+                                                            message = "Removed reminder for \"${sanitizeTitle(snapshot.title)}\"",
+                                                            actionLabel = "Undo",
+                                                            durationMillis = 4000L
+                                                        ) {
+                                                            coroutineScope.launch(Dispatchers.IO) {
+                                                                runCatching {
+                                                                    AppDatabase.getInstance(context).reminderDao().upsert(snapshot)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
                                                 )
                                             }
                                         }
@@ -607,367 +1054,448 @@ fun LibraryScreen(
                                 }
                             }
                         }
-
-                        // Full-width 0.5px hairline divider under the entire tab row
-                        LibraryHairlineDivider(modifier = Modifier.align(Alignment.BottomStart))
-
-                        // Sliding & Resizing 1.5dp White Underline (GPU compositor graphicsLayer, zero layout reflow)
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .height(LibraryDimens.underlineHeight)
-                                .graphicsLayer {
-                                    val continuousPosition = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 2f)
-                                    val baseIndex = continuousPosition.toInt().coerceIn(0, 2)
-                                    val nextIndex = (baseIndex + 1).coerceIn(0, 2)
-                                    val fraction = (continuousPosition - baseIndex).coerceIn(0f, 1f)
-
-                                    val parent = tabContainerCoordinates
-                                    val baseCoords = tabCoordinates[baseIndex]
-                                    val nextCoords = tabCoordinates[nextIndex]
-
-                                    if (parent != null && parent.isAttached && baseCoords != null && baseCoords.isAttached) {
-                                        val basePos = parent.localPositionOf(baseCoords, androidx.compose.ui.geometry.Offset.Zero)
-                                        val baseW = baseCoords.size.width.toFloat()
-
-                                        val nextPos = if (nextCoords != null && nextCoords.isAttached) {
-                                            parent.localPositionOf(nextCoords, androidx.compose.ui.geometry.Offset.Zero)
-                                        } else {
-                                            basePos
-                                        }
-                                        val nextW = if (nextCoords != null && nextCoords.isAttached) {
-                                            nextCoords.size.width.toFloat()
-                                        } else {
-                                            baseW
-                                        }
-
-                                        val startX = androidx.compose.ui.util.lerp(basePos.x, nextPos.x, fraction)
-                                        val targetW = androidx.compose.ui.util.lerp(baseW, nextW, fraction)
-                                        translationX = startX
-                                        scaleX = targetW / 1.dp.toPx()
-                                        alpha = 1f
-                                    } else {
-                                        alpha = 0f
-                                    }
-                                    transformOrigin = TransformOrigin(0f, 0.5f)
-                                }
-                                .width(1.dp)
-                                .background(com.bynge.ui.theme.LocalByngeAccentColor.current)
-                        )
-                    }
-                }
-
-                // 3. Horizontal Pager (Downloads, Saved, Playlists)
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                ) { page ->
-                    when (page) {
-                        0 -> DownloadsLedgerTab(
-                            downloads = downloads,
-                            storageStats = storageStats,
-                            isSelectionMode = isSelectionMode,
-                            selectedIds = selectedItemIds,
-                            onToggleSelect = { id ->
-                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.toggleSelection(id)
-                            },
-                            onStartSelect = { id ->
-                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.startSelectionMode(id)
-                            },
-                            onPlayDownload = { item ->
-                                if (onPlayDownload != null) {
-                                    onPlayDownload(item)
-                                } else {
-                                    val isTv = item.isTvSeries
-                                    val epData = item.episodeId ?: item.id
-                                    onPlayMedia(
-                                        item.mediaId,
-                                        item.title,
-                                        item.subtitle,
-                                        if (isTv) item.seasonNumber ?: 1 else null,
-                                        if (isTv) item.episodeNumber ?: 1 else null,
-                                        if (isTv) MediaType.TV_SERIES else MediaType.MOVIE,
-                                        item.provider ?: "Offline",
-                                        epData
-                                    )
-                                }
-                            },
-                            onPauseDownload = { viewModel.pauseDownload(it) },
-                            onResumeDownload = { viewModel.resumeDownload(it) },
-                            onExploreClick = onExploreClick,
-                            listState = downloadsListState,
-                            onMediaClick = { mediaId, isTv, provider ->
-                                onMediaClick(mediaId, if (isTv) MediaType.TV_SERIES else MediaType.MOVIE, provider)
-                            },
-                            hazeState = hazeState
-                        )
-
-                        1 -> SavedWallTab(
-                            items = items,
-                            downloadsMap = downloadsMap,
-                            continueWatchingItem = continueWatchingItem,
-                            isOfflineOnly = isOfflineOnly,
-                            onToggleOfflineOnly = { viewModel.toggleOfflineOnly() },
-                            sortOrder = sortOrder,
-                            onSelectSortOrder = { viewModel.setSortOrder(it) },
-                            selectedFilter = selectedFilter,
-                            onSelectFilter = { viewModel.selectFilter(it) },
-                            filterCounts = filterCounts,
-                            reminders = reminders,
-                            onRemoveReminder = { viewModel.removeReminder(it) },
-                            onReminderClick = { rem ->
-                                val remType = try {
-                                    MediaType.valueOf(rem.mediaType)
-                                } catch (_: Exception) {
-                                    MediaType.MOVIE
-                                }
-                                onMediaClick(rem.mediaId, remType, "tmdb")
-                            },
-                            onJumpToDownloads = {
-                                coroutineScope.launch {
-                                    if (reduceMotion) pagerState.scrollToPage(0)
-                                    else pagerState.animateScrollToPage(0)
-                                }
-                            },
-                            isSelectionMode = isSelectionMode,
-                            selectedIds = selectedItemIds,
-                            onToggleSelect = { id ->
-                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.toggleSelection(id)
-                            },
-                            onStartSelect = { id ->
-                                if (!reduceMotion) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.startSelectionMode(id)
-                            },
-                            onItemClick = { item ->
-                                onMediaClick(item.mediaId, item.mediaType, item.provider)
-                            },
-                            onPlayHistoryItem = { h ->
-                                val isTv = h.seasonNumber != null || h.episodeNumber != null || h.mediaType?.contains("tv", ignoreCase = true) == true
-                                val s = h.seasonNumber ?: (if (isTv) 1 else null)
-                                val ep = h.episodeNumber ?: (if (isTv) 1 else null)
-                                val epData = h.episodeData ?: (if (isTv) "${h.mediaId}:$s:$ep" else h.mediaId)
-                                val type = if (isTv) MediaType.TV_SERIES else MediaType.MOVIE
-
-                                onPlayMedia(h.mediaId, h.title, h.episodeTitle, s, ep, type, h.provider, epData)
-                            },
-                            onHistoryItemClick = { h ->
-                                val isTv = h.seasonNumber != null || h.episodeNumber != null || h.mediaType?.contains("tv", ignoreCase = true) == true
-                                val type = if (isTv) MediaType.TV_SERIES else MediaType.MOVIE
-                                onMediaClick(h.mediaId, type, h.provider)
-                            },
-                            onExploreClick = onExploreClick,
-                            gridState = savedGridState,
-                            removalStates = savedRemovalStates,
-                            hazeState = hazeState
-                        )
-
-                        2 -> PlaylistsTab(
-                            playlists = playlists,
-                            onSelectPlaylist = { pl ->
-                                selectedPlaylistForDetail = pl
-                            },
-                            onCreatePlaylistClick = {
-                                showCreatePlaylistDialog = true
-                            },
-                            gridState = playlistsGridState,
-                            onDeletePlaylist = { id ->
-                                viewModel.deletePlaylist(id)
-                            },
-                            hazeState = hazeState
-                        )
                     }
                 }
             }
-        }
-    }
 
-        // 4. Floating Glass Action Bar in Selection Mode (Replaces floating navbar)
-        AnimatedVisibility(
-            visible = isSelectionMode,
-            enter = if (reduceMotion) {
-                fadeIn(snap())
-            } else {
-                slideInVertically(
-                    animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
-                    initialOffsetY = { it }
-                ) + fadeIn(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint))
-            },
-            exit = if (reduceMotion) {
-                fadeOut(snap())
-            } else {
-                slideOutVertically(
-                    animationSpec = tween(Motion.DurationExit, easing = Motion.DrawerCurve),
-                    targetOffsetY = { it }
-                ) + fadeOut(tween(Motion.DurationExit, easing = Motion.EaseOutQuint))
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .adaptiveHorizontalSafePadding(baseStart = Dimens.spacing16, baseEnd = Dimens.spacing16)
-                .navigationBarsPadding()
-                .padding(bottom = Dimens.spacing20)
-                .widthIn(max = 460.dp)
-        ) {
-            val count = selectedItemIds.size
-            val actionLabel = if (pagerState.currentPage == 0) {
-                if (count == 0) "Delete downloads" else "Delete $count download${if (count != 1) "s" else ""}"
-            } else {
-                if (count == 0) "Remove from saved" else "Remove $count title${if (count != 1) "s" else ""}"
-            }
-
-            Box(
+            // Floating Glass Action Bar in Selection Mode (only inside sub-views)
+            AnimatedVisibility(
+                visible = isSelectionMode && activeSubView != null,
+                enter = if (reduceMotion) {
+                    fadeIn(snap())
+                } else {
+                    slideInVertically(
+                        animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
+                        initialOffsetY = { it }
+                    ) + fadeIn(tween(Motion.DurationEnter, easing = Motion.EaseOutQuint))
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(snap())
+                } else {
+                    slideOutVertically(
+                        animationSpec = tween(Motion.DurationExit, easing = Motion.DrawerCurve),
+                        targetOffsetY = { it }
+                    ) + fadeOut(tween(Motion.DurationExit, easing = Motion.EaseOutQuint))
+                },
                 modifier = Modifier
-                    .defaultMinSize(minHeight = Dimens.minTouchTarget)
-                    .libraryGlassSurface(
-                        shape = ShapeCard,
-                        hazeState = hazeState,
-                        isActive = true
-                    )
-                    .pressable(
-                        scaleDown = EuthopiarMotionTokens.PressScaleLarge,
-                        role = Role.Button,
-                        enabled = count > 0,
-                        onClick = {
-                            if (count > 0) {
-                                showConfirmDeleteDialog = true
+                    .align(Alignment.BottomCenter)
+                    .adaptiveHorizontalSafePadding(baseStart = Dimens.spacing16, baseEnd = Dimens.spacing16)
+                    .navigationBarsPadding()
+                    .padding(bottom = Dimens.spacing20)
+                    .widthIn(max = 460.dp)
+            ) {
+                val count = selectedItemIds.size
+                val isDownloadsView = activeSubView == LibraryFilter.DOWNLOADS
+                val actionLabel = if (isDownloadsView) {
+                    if (count == 0) "Delete downloads" else "Delete $count download${if (count != 1) "s" else ""}"
+                } else {
+                    if (count == 0) "Remove from saved" else "Remove $count title${if (count != 1) "s" else ""}"
+                }
+
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = Dimens.minTouchTarget)
+                        .libraryGlassSurface(
+                            shape = ShapeCard,
+                            hazeState = hazeState,
+                            isActive = true
+                        )
+                        .pressable(
+                            scaleDown = EuthopiarMotionTokens.PressScaleLarge,
+                            role = Role.Button,
+                            enabled = count > 0,
+                            onClick = {
+                                if (count > 0) {
+                                    showConfirmDeleteDialog = true
+                                }
+                            }
+                        )
+                        .padding(horizontal = Dimens.spacing24, vertical = Dimens.spacing12),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = ByngeIcons.DeleteOutline,
+                            contentDescription = null,
+                            tint = if (count > 0) Color.White else EuthopiarColors.TextWhite42,
+                            modifier = Modifier.size(Dimens.iconM)
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.spacing8))
+                        Text(
+                            text = actionLabel,
+                            style = LibraryTypography.title14.tabularNumbers(),
+                            color = if (count > 0) Color.White else EuthopiarColors.TextWhite42,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Destructive Action Confirmation Dialog (for selection mode inside sub-views)
+            if (showConfirmDeleteDialog) {
+                val isDownloadsView = activeSubView == LibraryFilter.DOWNLOADS
+                val count = selectedItemIds.size
+                val previewItems: List<Triple<String, String, String?>> = if (isDownloadsView) {
+                    downloads.filter { it.id in selectedItemIds }.map { dl ->
+                        val meta = if (!dl.subtitle.isNullOrBlank()) {
+                            dl.subtitle
+                        } else if (dl.seasonNumber != null && dl.episodeNumber != null) {
+                            "Season ${dl.seasonNumber}, Episode ${dl.episodeNumber}"
+                        } else if (dl.isTvSeries) {
+                            "TV Series"
+                        } else {
+                            "Movie"
+                        }
+                        Triple(dl.title, meta, dl.posterUrl)
+                    }
+                } else {
+                    items.filter { it.id in selectedItemIds }.map { item ->
+                        val meta = if (item.seasonNumber != null && item.episodeNumber != null) {
+                            "Season ${item.seasonNumber}, Episode ${item.episodeNumber}"
+                        } else if (item.mediaType == MediaType.TV_SERIES) {
+                            "TV Series"
+                        } else {
+                            "Movie"
+                        }
+                        Triple(item.title, meta, item.posterUrl)
+                    }
+                }
+
+                EuthopiarGlassDialog(
+                    onDismissRequest = { showConfirmDeleteDialog = false },
+                    title = if (isDownloadsView) "Delete Selected Downloads?" else "Remove from ${activeSubView?.label ?: "Saved"}?",
+                    message = if (isDownloadsView) {
+                        "Are you sure you want to permanently delete $count downloaded item${if (count != 1) "s" else ""} from local device storage?"
+                    } else {
+                        "Are you sure you want to remove $count selected title${if (count != 1) "s" else ""} from your ${(activeSubView?.label ?: "saved").lowercase()}?"
+                    },
+                    confirmText = if (isDownloadsView) "Delete" else "Remove",
+                    dismissText = "Cancel",
+                    icon = ByngeIcons.DeleteOutline,
+                    isDestructive = true,
+                    hazeState = hazeState,
+                    itemPreview = if (previewItems.isNotEmpty()) {
+                        {
+                            if (previewItems.size == 1) {
+                                val (itemTitle, itemMeta, itemPoster) = previewItems.first()
+                                EuthopiarDialogSingleItemRow(
+                                    title = itemTitle,
+                                    metadata = itemMeta,
+                                    posterUrl = itemPoster
+                                )
+                            } else {
+                                val posters = previewItems.mapNotNull { it.third }
+                                val label = "${previewItems.first().first}, +${previewItems.size - 1} more"
+                                EuthopiarDialogMultiItemRow(
+                                    posterUrls = posters,
+                                    label = label
+                                )
                             }
                         }
-                    )
-                    .padding(horizontal = Dimens.spacing24, vertical = Dimens.spacing12),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = ByngeIcons.DeleteOutline,
-                        contentDescription = null,
-                        tint = if (count > 0) Color.White else EuthopiarColors.TextWhite42,
-                        modifier = Modifier.size(Dimens.iconM)
-                    )
-                    Spacer(modifier = Modifier.width(Dimens.spacing8))
-                    Text(
-                        text = actionLabel,
-                        style = LibraryTypography.title14.tabularNumbers(),
-                        color = if (count > 0) Color.White else EuthopiarColors.TextWhite42,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-
-    // 5. Destructive Action Confirmation Dialog
-    if (showConfirmDeleteDialog) {
-        val isDownloadsTab = pagerState.currentPage == 0
-        val count = selectedItemIds.size
-        val previewItems: List<Triple<String, String, String?>> = if (isDownloadsTab) {
-            downloads.filter { it.id in selectedItemIds }.map { dl ->
-                val meta = if (!dl.subtitle.isNullOrBlank()) {
-                    dl.subtitle
-                } else if (dl.seasonNumber != null && dl.episodeNumber != null) {
-                    "Season ${dl.seasonNumber}, Episode ${dl.episodeNumber}"
-                } else if (dl.isTvSeries) {
-                    "TV Series"
-                } else {
-                    "Movie"
-                }
-                Triple(dl.title, meta, dl.posterUrl)
-            }
-        } else {
-            items.filter { it.id in selectedItemIds }.map { item ->
-                val meta = if (item.seasonNumber != null && item.episodeNumber != null) {
-                    "Season ${item.seasonNumber}, Episode ${item.episodeNumber}"
-                } else if (item.mediaType == MediaType.TV_SERIES) {
-                    "TV Series"
-                } else {
-                    "Movie"
-                }
-                Triple(item.title, meta, item.posterUrl)
-            }
-        }
-
-        EuthopiarGlassDialog(
-            onDismissRequest = { showConfirmDeleteDialog = false },
-            title = if (isDownloadsTab) "Delete Selected Downloads?" else "Remove from Saved?",
-            message = if (isDownloadsTab) {
-                "Are you sure you want to permanently delete $count downloaded item${if (count != 1) "s" else ""} from local device storage?"
-            } else {
-                "Are you sure you want to remove $count selected title${if (count != 1) "s" else ""} from your saved library?"
-            },
-            confirmText = if (isDownloadsTab) "Delete" else "Remove",
-            dismissText = "Cancel",
-            icon = ByngeIcons.DeleteOutline,
-            isDestructive = true,
-            hazeState = hazeState,
-            itemPreview = if (previewItems.isNotEmpty()) {
-                {
-                    if (previewItems.size == 1) {
-                        val (itemTitle, itemMeta, itemPoster) = previewItems.first()
-                        EuthopiarDialogSingleItemRow(
-                            title = itemTitle,
-                            metadata = itemMeta,
-                            posterUrl = itemPoster
-                        )
-                    } else {
-                        val posters = previewItems.mapNotNull { it.third }
-                        val label = "${previewItems.first().first}, +${previewItems.size - 1} more"
-                        EuthopiarDialogMultiItemRow(
-                            posterUrls = posters,
-                            label = label
-                        )
-                    }
-                }
-            } else null,
-            onConfirm = {
-                showConfirmDeleteDialog = false
-                if (isDownloadsTab) {
-                    viewModel.deleteSelectedDownloads()
-                    snackbarController.show("Deleted $count download${if (count != 1) "s" else ""}")
-                } else {
-                    performQuietRemovalHaptic(view)
-                    val toRemove = items.filter { it.id in selectedItemIds }
-                    val visibleIdsInOrder = savedGridState.layoutInfo.visibleItemsInfo
-                        .mapNotNull { it.key as? String }
-                    viewModel.exitSelectionMode()
-                    viewModel.requestRemoveFromCurrentFilterWithUndo(
-                        itemsToRemove = toRemove,
-                        visibleIdsInOrder = visibleIdsInOrder,
-                        reduceMotion = reduceMotion
-                    ) { undoAction ->
-                        snackbarController.show(
-                            message = "Removed $count title${if (count != 1) "s" else ""}",
-                            actionLabel = "Undo",
-                            durationMillis = 4500L
-                        ) {
-                            undoAction()
+                    } else null,
+                    onConfirm = {
+                        showConfirmDeleteDialog = false
+                        if (isDownloadsView) {
+                            viewModel.deleteSelectedDownloads()
+                            snackbarController.show("Deleted $count download${if (count != 1) "s" else ""}")
+                        } else {
+                            performQuietRemovalHaptic(view)
+                            val toRemove = items.filter { it.id in selectedItemIds }
+                            val visibleIdsInOrder = savedGridState.layoutInfo.visibleItemsInfo
+                                .mapNotNull { it.key as? String }
+                            viewModel.exitSelectionMode()
+                            viewModel.requestRemoveFromCurrentFilterWithUndo(
+                                itemsToRemove = toRemove,
+                                visibleIdsInOrder = visibleIdsInOrder,
+                                reduceMotion = reduceMotion
+                            ) { undoAction ->
+                                snackbarController.show(
+                                    message = "Removed $count title${if (count != 1) "s" else ""}",
+                                    actionLabel = "Undo",
+                                    durationMillis = 4500L
+                                ) {
+                                    undoAction()
+                                }
+                            }
                         }
+                    },
+                    onDismiss = { showConfirmDeleteDialog = false }
+                )
+            }
+
+            // Playlist Overflow Dialogs (Delete, Rename, Folder Color)
+            playlistPendingDelete?.let { target ->
+                EuthopiarGlassDialog(
+                    onDismissRequest = { playlistPendingDelete = null },
+                    title = "Delete Playlist?",
+                    message = "Are you sure you want to delete \"${sanitizeTitle(target.title)}\"? This collection cannot be recovered.",
+                    confirmText = "Delete",
+                    dismissText = "Cancel",
+                    icon = ByngeIcons.DeleteOutline,
+                    isDestructive = true,
+                    hazeState = hazeState,
+                    onConfirm = {
+                        val id = target.id
+                        val label = sanitizeTitle(target.title)
+                        playlistPendingDelete = null
+                        viewModel.deletePlaylist(id)
+                        snackbarController.show("Deleted \"$label\"")
+                    },
+                    onDismiss = { playlistPendingDelete = null }
+                )
+            }
+
+            playlistPendingRename?.let { target ->
+                RenamePlaylistDialog(
+                    playlist = target,
+                    existingPlaylists = playlists,
+                    onDismiss = { playlistPendingRename = null },
+                    onConfirm = { newTitle ->
+                        val updated = target.copy(
+                            title = newTitle,
+                            clientUpdatedAtMs = maxOf(System.currentTimeMillis(), target.clientUpdatedAtMs + 1L)
+                        )
+                        coroutineScope.launch(Dispatchers.IO) {
+                            runCatching {
+                                PlaylistRepository.getInstance(context).restorePlaylists(listOf(updated))
+                            }
+                        }
+                        snackbarController.show("Renamed to \"$newTitle\"")
                     }
-                }
-            },
-            onDismiss = { showConfirmDeleteDialog = false }
+                )
+            }
+
+            playlistPendingRecolor?.let { target ->
+                PlaylistColorPickerDialog(
+                    playlist = target,
+                    onDismiss = { playlistPendingRecolor = null },
+                    onSelectColor = { colorToken ->
+                        viewModel.updatePlaylistColor(target.id, colorToken)
+                    }
+                )
+            }
+
+            // Create Playlist Dialog
+            if (showCreatePlaylistDialog) {
+                CreatePlaylistDialog(
+                    onDismiss = { showCreatePlaylistDialog = false },
+                    onConfirm = { name ->
+                        viewModel.createPlaylist(name)
+                        snackbarController.show("Created playlist \"$name\"")
+                    },
+                    onConfirmWithColor = { name, colorToken ->
+                        viewModel.createPlaylist(name, colorToken)
+                        snackbarController.show("Created playlist \"$name\"")
+                    },
+                    existingPlaylists = playlists,
+                    hazeState = hazeState
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Obsidian 2x2 Bento Stat Card matching the approved EIGHT Library mockup:
+ * - SurfaceLow (#0E1117), RoundedCornerShape(14.dp), 1.dp hairline Outline border
+ * - Top row: subtle icon + label in TextSecondary
+ * - Bottom: HUGE bold tabular live count in TextPrimary
+ */
+@Composable
+private fun LibraryBentoStatCard(
+    label: String,
+    count: Int,
+    icon: ImageVector,
+    cardBg: Color,
+    borderColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showLiveDot: Boolean = false
+) {
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = 92.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(cardBg)
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+            .pressable(
+                scaleDown = 0.97f,
+                role = Role.Button,
+                onClickLabel = "$label, $count",
+                onClick = onClick
+            )
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = TextSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp,
+                    color = TextSecondary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            if (showLiveDot) {
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(TextPrimary)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "$count",
+            style = TextStyle(
+                fontFamily = DisplayFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 26.sp,
+                lineHeight = 30.sp,
+                letterSpacing = (-0.02).em,
+                color = TextPrimary
+            ).tabularNumbers(),
+            maxLines = 1
         )
+    }
+}
+
+/**
+ * Upcoming reminder poster card matching the approved EIGHT Library mockup:
+ * - Portrait 2:3 poster, RoundedCornerShape(12.dp), 1.dp Outline hairline border
+ * - Top crisp "Reminded" pill (tap removes reminder with Undo snackbar)
+ * - Subtle bottom scrim with title + release date / episode label
+ */
+@Composable
+private fun UpcomingReminderPosterCard(
+    reminder: ReminderEntity,
+    todayIso: String,
+    cardBg: Color,
+    borderColor: Color,
+    onCardClick: () -> Unit,
+    onToggleReminder: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dateLabel = remember(reminder.releaseDateIso, todayIso) {
+        formatUpcomingDate(reminder.releaseDateIso, todayIso)
+    }
+    val subLabel = remember(reminder.nextEpisodeLabel, dateLabel) {
+        listOfNotNull(reminder.nextEpisodeLabel?.takeIf { it.isNotBlank() }, dateLabel).joinToString(" · ")
     }
 
-    // 6. Create Playlist Dialog
-    if (showCreatePlaylistDialog) {
-        CreatePlaylistDialog(
-            onDismiss = { showCreatePlaylistDialog = false },
-            onConfirm = { name ->
-                viewModel.createPlaylist(name)
-                snackbarController.show("Created playlist \"$name\"")
-            },
-            onConfirmWithColor = { name, colorToken ->
-                viewModel.createPlaylist(name, colorToken)
-                snackbarController.show("Created playlist \"$name\"")
-            },
-            existingPlaylists = playlists,
-            hazeState = hazeState
+    Box(
+        modifier = modifier
+            .width(114.dp)
+            .aspectRatio(2f / 3f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(cardBg)
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .pressable(
+                scaleDown = 0.97f,
+                role = Role.Button,
+                onClickLabel = sanitizeTitle(reminder.title),
+                onClick = onCardClick
+            )
+    ) {
+        AppAsyncImage(
+            model = reminder.posterUrl ?: reminder.backdropUrl,
+            contentDescription = sanitizeTitle(reminder.title),
+            contentScale = ContentScale.Crop,
+            titleForFallback = sanitizeTitle(reminder.title),
+            modifier = Modifier.fillMaxSize()
         )
+
+        // Subtle bottom scrim for readable title + date
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f))
+                    )
+                )
+        )
+
+        // Crisp top pill: "Reminded" (tap toggles off with Undo snackbar)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 7.dp, start = 6.dp, end = 6.dp)
+                .clip(CircleShape)
+                .background(Color(0xD90E1117))
+                .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = "Remove reminder for ${sanitizeTitle(reminder.title)}",
+                    onClick = onToggleReminder
+                )
+                .padding(horizontal = 9.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Reminded",
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    color = TextPrimary
+                ),
+                maxLines = 1
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = sanitizeTitle(reminder.title),
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
+                    color = TextPrimary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subLabel,
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    color = TextSecondary
+                ).tabularNumbers(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
-}
-}
 }

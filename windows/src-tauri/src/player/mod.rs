@@ -285,6 +285,14 @@ pub async fn player_open(
 
     let _lifecycle_guard = pm.lifecycle_mutex.lock().await;
 
+    // Invalidate any previous polling thread & subtitle loader BEFORE replacing the MpvHandle
+    pm.running.store(false, Ordering::SeqCst);
+    let prev_gen = pm.session_gen.fetch_add(1, Ordering::SeqCst);
+    let my_gen = prev_gen + 1;
+    if prev_gen > 0 {
+        std::thread::spawn(move || sub_loader::cleanup_session_subs(prev_gen));
+    }
+
     // Release any previous MpvHandle asynchronously so D3D11/FFmpeg teardown never stalls IPC/UI
     {
         let mut guard = pm.handle.lock().map_err(|e| e.to_string())?;
@@ -392,6 +400,15 @@ pub async fn player_open(
         st.player_active = true;
         st.fullscreen = payload.fullscreen;
     }
+    if let Some(main_win) = app.get_webview_window("main") {
+        let minimized = main_win.is_minimized().unwrap_or(false);
+        let scale = main_win.scale_factor().unwrap_or(1.0);
+        if let (Ok(pos), Ok(size)) = (main_win.inner_position(), main_win.inner_size()) {
+            if pos.x > -30000 && size.width > 160 && size.height > 120 {
+                pm.set_window_bounds(pos.x, pos.y, size.width as i32, size.height as i32, minimized, scale);
+            }
+        }
+    }
     pm.sync_window_geometry(&app, main_hwnd_opt);
 
     {
@@ -399,11 +416,6 @@ pub async fn player_open(
         *guard = Some(mpv);
     }
 
-    let prev_gen = pm.session_gen.fetch_add(1, Ordering::SeqCst);
-    let my_gen = prev_gen + 1;
-    if prev_gen > 0 {
-        std::thread::spawn(move || sub_loader::cleanup_session_subs(prev_gen));
-    }
     pm.sub_user_disabled.store(pref_sub_off, Ordering::SeqCst);
     pm.audio_passthrough.store(payload.audio_passthrough, Ordering::SeqCst);
     pm.running.store(true, Ordering::SeqCst);
@@ -658,11 +670,11 @@ pub async fn player_add_external_sub(
         sub_gen,
     )
     .await?;
-    pm.sub_user_disabled.store(false, Ordering::SeqCst);
     let guard = pm.handle.lock().map_err(|e| e.to_string())?;
     if pm.session_gen.load(Ordering::SeqCst) != sub_gen {
         return Ok(());
     }
+    pm.sub_user_disabled.store(false, Ordering::SeqCst);
     if let Some(mpv) = guard.as_ref() {
         mpv.command(&["sub-add", &resolved, "select"])?;
         let _ = mpv.set_property("sub-visibility", "yes");

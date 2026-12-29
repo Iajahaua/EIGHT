@@ -86,7 +86,7 @@ export function MediaQuickActionsSheet({
               onClose();
             }}
           >
-            <Bookmark size={16} /> {inWatchlist ? 'Remove from Vault' : 'Add to Vault'}
+            <Bookmark size={16} /> {inWatchlist ? 'Remove from Library' : 'Add to Library'}
           </SecondaryButton>
         )}
 

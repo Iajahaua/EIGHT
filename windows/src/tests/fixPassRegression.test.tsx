@@ -140,7 +140,7 @@ describe('Code Review Critical/Important Regression Suite', () => {
     unmountLogo();
 
     render(<PluginsSettingsPage />);
-    expect(screen.getByText(/BYNGE \/ Euthopiar Official/)).toBeInTheDocument();
+    expect(screen.getByText(/EIGHT Official/)).toBeInTheDocument();
     expect(screen.getByText(/All-in-One Nuvio/)).toBeInTheDocument();
     expect(screen.getByText(/Yoru's Nuvio Repo/)).toBeInTheDocument();
     expect(screen.getByText(/Spidey's Regional Repo/)).toBeInTheDocument();

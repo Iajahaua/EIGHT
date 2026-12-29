@@ -3,12 +3,12 @@ import { GlassSurface, PrimaryButton, SecondaryButton } from './GlassPrimitives'
 
 const STEPS = [
   {
-    title: 'Obsidian Vault & Discovery',
+    title: 'Obsidian Library & Discovery',
     body: 'Browse Trending Top 10, Hero features, and Stremio/TMDB catalogs tuned to your region.',
   },
   {
-    title: '100% BYNGE Plugins & Debrid',
-    body: 'Install Android BYNGE plugin repositories or connect Real-Debrid / AllDebrid / TorBox in Integrations.',
+    title: '100% EIGHT Plugins & Debrid',
+    body: 'Install Android EIGHT plugin repositories or connect Real-Debrid / AllDebrid / TorBox in Integrations.',
   },
   {
     title: 'Native libmpv Glass Player',

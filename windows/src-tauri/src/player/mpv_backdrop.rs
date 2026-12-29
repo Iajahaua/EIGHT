@@ -74,7 +74,7 @@ pub mod win32 {
                 .encode_wide()
                 .chain(std::iter::once(0))
                 .collect();
-            let title: Vec<u16> = OsStr::new("BYNGE Video Surface")
+            let title: Vec<u16> = OsStr::new("EIGHT Video Surface")
                 .encode_wide()
                 .chain(std::iter::once(0))
                 .collect();

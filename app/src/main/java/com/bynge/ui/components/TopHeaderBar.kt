@@ -333,7 +333,9 @@ fun EuthopiarStickyHeaderBar(
 }
 
 /**
- * Top Header Bar over the Home feed.
+ * Top Header Bar over the Home feed matching the EIGHT mobile reference:
+ * Logo #3 (`eight_brand_mark`) + bold Poppins `EIGHT` wordmark left; minimal search/profile icons right.
+ * No notification bell icon.
  */
 @Composable
 fun TopHeaderBar(
@@ -345,6 +347,7 @@ fun TopHeaderBar(
     hasUpdateAvailable: Boolean = false,
     onUpdateBadgeClick: (() -> Unit)? = null,
     onOpenUniverses: (() -> Unit)? = null,
+    onSearchClick: (() -> Unit)? = null,
     liquidBackdropController: LiquidBackdropController? = null
 ) {
     val context = LocalContext.current
@@ -409,15 +412,15 @@ fun TopHeaderBar(
                     painter = painterResource(id = R.drawable.eight_brand_mark),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(24.dp)
                 )
                 Text(
                     text = "EIGHT",
-                    style = AppTypography.titleSmall.copy(
+                    style = AppTypography.titleMedium.copy(
                         fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        letterSpacing = 0.14.em,
+                        fontSize = 18.sp,
+                        letterSpacing = 0.06.em,
                         color = TextPrimary
                     ),
                     maxLines = 1,
@@ -443,6 +446,31 @@ fun TopHeaderBar(
                     Modifier
                 }
             ) {
+                if (onSearchClick != null) {
+                    HeaderGlassActionButton(
+                        onClickLabel = "Search",
+                        onClick = onSearchClick,
+                        floatingOverArtwork = isButtonsFloatingOverArtwork,
+                        hazeState = hazeState,
+                        isAmoled = isAmoled,
+                        reduceMotion = reduceMotion,
+                        size = 36.dp
+                    ) { pressProgress ->
+                        Icon(
+                            imageVector = LucideIcons.Search,
+                            contentDescription = "Search",
+                            tint = Color.White,
+                            modifier = Modifier
+                                .size(Dimens.iconM - 2.dp)
+                                .liquidButtonIconMotion(
+                                    pressProgress = pressProgress,
+                                    scaleBoost = 0.12f,
+                                    reduceMotion = reduceMotion
+                                )
+                        )
+                    }
+                }
+
                 if (onOpenUniverses != null) {
                     HeaderGlassActionButton(
                         onClickLabel = "Universe Tracker",
@@ -450,7 +478,8 @@ fun TopHeaderBar(
                         floatingOverArtwork = isButtonsFloatingOverArtwork,
                         hazeState = hazeState,
                         isAmoled = isAmoled,
-                        reduceMotion = reduceMotion
+                        reduceMotion = reduceMotion,
+                        size = 36.dp
                     ) { pressProgress ->
                         Icon(
                             imageVector = ByngeIcons.Explore,
@@ -474,7 +503,8 @@ fun TopHeaderBar(
                         floatingOverArtwork = isButtonsFloatingOverArtwork,
                         hazeState = hazeState,
                         isAmoled = isAmoled,
-                        reduceMotion = reduceMotion
+                        reduceMotion = reduceMotion,
+                        size = 36.dp
                     ) { pressProgress ->
                         Icon(
                             imageVector = LucideIcons.Download,
@@ -507,13 +537,14 @@ fun TopHeaderBar(
                     hazeState = hazeState,
                     isAmoled = isAmoled,
                     reduceMotion = reduceMotion,
+                    size = 36.dp,
                     innerPadding = Dimens.spacing2
                 ) { pressProgress ->
                     com.bynge.ui.profile.ProfileAvatarImage(
                         avatarId = activeProfile.avatarId,
-                        size = 36.dp,
+                        size = 32.dp,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(32.dp)
                             .aspectRatio(1f)
                             .liquidButtonIconMotion(
                                 pressProgress = pressProgress,

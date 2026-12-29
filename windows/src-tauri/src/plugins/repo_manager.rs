@@ -91,6 +91,7 @@ pub async fn fetch_and_install_repo(
         })
         .collect();
 
+    let expected_count = public_metas.len();
     let fetched: Vec<Option<PluginScraper>> = stream::iter(public_metas.into_iter().map(|meta| {
         let http_c = http.clone();
         let m_url = manifest_url.to_string();
@@ -129,6 +130,9 @@ pub async fn fetch_and_install_repo(
     .await;
 
     let list: Vec<PluginScraper> = fetched.into_iter().flatten().collect();
+    if expected_count > 0 && list.is_empty() {
+        return Err("Manifest loaded, but failed to download any valid plugin scripts.".into());
+    }
     save_scrapers_batch(db, &list)?;
     Ok(list)
 }

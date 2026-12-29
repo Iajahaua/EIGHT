@@ -129,7 +129,8 @@ fun SavedWallTab(
     gridState: LazyGridState,
     removalStates: Map<String, ItemRemovalVisualState> = emptyMap(),
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null
+    hazeState: HazeState? = null,
+    showDashboardChrome: Boolean = true
 ) {
     var showSortMenu by remember { mutableStateOf(false) }
     val revealedKeys = remember { mutableSetOf<Any>() }
@@ -170,8 +171,8 @@ fun SavedWallTab(
         ),
         modifier = modifier.fillMaxSize()
     ) {
-        // 0. 2x2 Live-Count Quick Tiles (EIGHT spec)
-        if (filterCounts.isNotEmpty()) {
+        // 0. 2x2 Live-Count Quick Tiles (only shown when embedded without parent dashboard)
+        if (showDashboardChrome && filterCounts.isNotEmpty()) {
             item(
                 key = "library_quick_tiles",
                 span = { GridItemSpan(maxLineSpan) }
@@ -227,7 +228,7 @@ fun SavedWallTab(
         }
 
         // 0b. Real Upcoming & Reminders strip backed by Room ReminderDao
-        if (reminders.isNotEmpty()) {
+        if (showDashboardChrome && reminders.isNotEmpty()) {
             item(
                 key = "library_reminders_strip",
                 span = { GridItemSpan(maxLineSpan) }
@@ -385,6 +386,7 @@ fun SavedWallTab(
             }
 
             // 1b. Scrollable Category Filters Row (48dp touch height, non-wrapping chips)
+            if (showDashboardChrome) {
             item(
                 key = "category_filters_row",
                 span = { GridItemSpan(maxLineSpan) }
@@ -450,10 +452,14 @@ fun SavedWallTab(
                     }
                 }
             }
+            }
         }
 
         // 2. Continue Watching Card
-        if (continueWatchingItem != null && (!isOfflineOnly || downloadsMap[continueWatchingItem.mediaId]?.state == DownloadState.COMPLETED)) {
+        val shouldShowContinueCard = continueWatchingItem != null &&
+            (!isOfflineOnly || downloadsMap[continueWatchingItem.mediaId]?.state == DownloadState.COMPLETED) &&
+            (showDashboardChrome || selectedFilter == LibraryFilter.HISTORY || selectedFilter == LibraryFilter.ALL)
+        if (shouldShowContinueCard && continueWatchingItem != null) {
             item(
                 key = "continue_watching_card",
                 span = { GridItemSpan(maxLineSpan) }
@@ -531,6 +537,7 @@ fun SavedWallTab(
             ) {
                 val (emptyTitle, emptySubtitle) = when (selectedFilter) {
                     LibraryFilter.WATCHLIST -> "Nothing in your watchlist" to "Add movies and series to watch later."
+                    LibraryFilter.HISTORY -> "No watch history yet" to "Movies and episodes you watch appear here."
                     LibraryFilter.FAVORITES -> "No favorites yet" to "Mark titles as favorites to find them quickly."
                     LibraryFilter.COMPLETED -> "No completed titles" to "Titles you finish watching appear here."
                     else -> "Your Library is empty" to "Save movies and series to build your collection."

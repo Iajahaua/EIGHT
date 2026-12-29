@@ -1,7 +1,8 @@
 import { useProfileStore } from '../state/useProfileStore';
 import { usePreferencesStore } from '../state/usePreferencesStore';
 import { findRegionPreset, parseRegionPresetList } from '../streams/regionPresets';
-import { ByngeEmblem, Globe, Settings, Sparkles } from './ByngeIcons';
+import eightBrandMark from '../assets/eight_brand_mark.png';
+import { Globe, Settings, Sparkles } from './ByngeIcons';
 
 export function resolveProfileAvatarUrl(avatarId?: string | null): string | null {
   const raw = (avatarId ?? 'default1').trim();
@@ -38,11 +39,16 @@ export function TopHeaderBar({
   return (
     <header className="flex items-center justify-between gap-4 mb-5">
       <div className="flex items-center gap-3 min-w-0">
-        <ByngeEmblem size={28} />
+        <img src={eightBrandMark} alt="EIGHT" className="w-7 h-7 object-contain shrink-0" draggable={false} />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight text-white">BYNGE</span>
-            <span className="text-[10px] uppercase tracking-[0.18em] text-[var(--accent-primary)] font-semibold">
+            <span
+              className="text-base font-bold tracking-[0.06em] text-[#F4F6FA]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              EIGHT
+            </span>
+            <span className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)] font-semibold">
               Discover
             </span>
             <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-medium text-[var(--text-secondary)]">

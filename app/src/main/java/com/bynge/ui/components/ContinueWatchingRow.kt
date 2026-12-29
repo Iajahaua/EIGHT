@@ -21,8 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,9 +31,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.bynge.ui.theme.AccentPrimary
+import com.bynge.ui.theme.AccentPrimaryAmoled
 import com.bynge.ui.theme.ByngeSemanticTokens
+import com.bynge.ui.theme.DisplayFontFamily
+import com.bynge.ui.theme.Outline
+import com.bynge.ui.theme.TextSecondary
+import com.bynge.ui.theme.adaptiveHorizontalSafePadding
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -51,14 +60,13 @@ import com.bynge.ui.icons.LucideIcons
 import com.bynge.ui.theme.AppFontFamily
 import com.bynge.ui.theme.Dimens
 import com.bynge.ui.theme.EuthopiarColors
-import com.bynge.ui.theme.EuthopiarGlassTokens
 import com.bynge.ui.theme.ItemRemovalVisualState
 import com.bynge.ui.theme.LocalAmoledMode
 import com.bynge.ui.theme.LocalByngeAccentColor
 import com.bynge.ui.theme.LocalReduceMotion
 import com.bynge.ui.theme.LocalUiBlurEnabled
 import com.bynge.ui.theme.QuietRecedeMotionTokens
-import com.bynge.ui.theme.ShapeM
+import com.bynge.ui.theme.ShapeS
 import com.bynge.ui.theme.SurfaceLow
 import com.bynge.ui.theme.TextPrimary
 import com.bynge.ui.theme.isLowEndHardware
@@ -70,9 +78,9 @@ import com.bynge.ui.theme.rememberQuietRecedeFrame
 import com.bynge.ui.theme.rememberWindowDimensions
 
 /**
- * Modern Netflix / Apple TV style Continue Watching Row.
- * Uses 16:9 widescreen thumbnails with a crisp Accent red bottom progress line,
- * single clean title/episode label below, and dynamic scale-aware spacing across 3 card sizes.
+ * Continue Watching Row matching the EIGHT mobile reference mockup:
+ * Crisp Poppins heading, 2:3 vertical posters (`RoundedCornerShape(10.dp)`),
+ * bottom dark `S1:E4` pill, and solid `#F4F6FA` thin progress bar along the bottom edge.
  */
 @Composable
 fun ContinueWatchingRow(
@@ -126,17 +134,67 @@ fun ContinueWatchingRow(
             .fillMaxWidth()
             .padding(bottom = bottomPadding)
     ) {
-        SectionHeader(
-            title = "Continue Watching",
-            style = sectionLabelStyle,
-            actionLabel = if (hasClearAction) "Clear" else "See all",
-            onSeeAll = if (hasClearAction) { { showClearAllDialog = true } } else null,
-            modifier = if (isClearingAll || headerAlpha < 0.999f) {
-                Modifier.graphicsLayer { alpha = headerAlpha }
-            } else {
-                Modifier
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .adaptiveHorizontalSafePadding(
+                    baseStart = windowDimensions.horizontalMargin,
+                    baseEnd = windowDimensions.horizontalMargin
+                )
+                .padding(
+                    top = CardDimensions.railTopSpacing(scaleMode),
+                    bottom = CardDimensions.headerToCardsSpacing(scaleMode)
+                )
+                .then(
+                    if (isClearingAll || headerAlpha < 0.999f) {
+                        Modifier.graphicsLayer { alpha = headerAlpha }
+                    } else {
+                        Modifier
+                    }
+                ),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Continue Watching",
+                style = TextStyle(
+                    fontFamily = DisplayFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = CardDimensions.sectionTitleFontSize(scaleMode),
+                    letterSpacing = (-0.015).em,
+                    color = TextPrimary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (hasClearAction) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .tvFocusable(shape = RoundedCornerShape(6.dp))
+                        .pressable(
+                            role = Role.Button,
+                            onClickLabel = "Clear Continue Watching",
+                            onClick = { showClearAllDialog = true }
+                        )
+                        .padding(horizontal = Dimens.spacing8, vertical = Dimens.spacing4),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        text = "Clear",
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
-        )
+        }
 
         LazyRow(
             state = continueWatchingState,
@@ -263,21 +321,22 @@ fun ContinueWatchingCard(
     val isNewEpisode = !newEpisodeLabel.isNullOrBlank()
     val tagText = when {
         isNewEpisode -> newEpisodeLabel!!
-        item.seasonNumber != null && item.episodeNumber != null -> "S${item.seasonNumber} · E${item.episodeNumber}"
-        item.seasonNumber != null -> "Season ${item.seasonNumber}"
-        item.episodeNumber != null -> "EP ${item.episodeNumber}"
+        item.seasonNumber != null && item.episodeNumber != null -> "S${item.seasonNumber}:E${item.episodeNumber}"
+        item.seasonNumber != null -> "S${item.seasonNumber}"
+        item.episodeNumber != null -> "E${item.episodeNumber}"
         isAnime -> "Anime"
         isSeries -> "Series"
         else -> "Movie"
     }
-    val tagIcon = when {
-        isNewEpisode -> LucideIcons.Play
-        tagText == "Movie" -> LucideIcons.Film
-        else -> LucideIcons.Tv
+    val progressColor = if (isAmoled) AccentPrimaryAmoled else AccentPrimary
+    val pillShape = RoundedCornerShape(6.dp)
+    val pillFillColor = if (isNewEpisode) {
+        accentColor.copy(alpha = 0.94f)
+    } else {
+        Color(0xD107080C)
     }
-    val pillFillColor = if (isNewEpisode) accentColor.copy(alpha = 0.92f) else EuthopiarGlassTokens.fallbackFill(isAmoled)
-    val pillBorderColor = if (isNewEpisode) accentColor else EuthopiarColors.HairlineBorder
-    val pillContentColor = if (isNewEpisode) ByngeSemanticTokens.accentContentContrast(accentColor) else Color.White
+    val pillBorderColor = if (isNewEpisode) accentColor else Outline
+    val pillContentColor = if (isNewEpisode) ByngeSemanticTokens.accentContentContrast(accentColor) else Color(0xFFF4F6FA)
 
     Column(
         modifier = modifier
@@ -287,9 +346,9 @@ fun ContinueWatchingCard(
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .tvFocusable(shape = ShapeM)
+            .tvFocusable(shape = ShapeS)
     ) {
-        // 2:3 Vertical Poster (EIGHT spec)
+        // 2:3 Vertical Poster (EIGHT spec, 10dp radius)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -303,7 +362,7 @@ fun ContinueWatchingCard(
                         blurEnabled = uiBlurEnabled,
                         isLowEnd = isLowEnd
                     )
-                    .clip(ShapeM)
+                    .clip(ShapeS)
                     .background(SurfaceLow)
             ) {
                 AppAsyncImage(
@@ -312,6 +371,19 @@ fun ContinueWatchingCard(
                     contentScale = ContentScale.Crop,
                     titleForFallback = item.title,
                     modifier = Modifier.fillMaxSize()
+                )
+                // Subtle bottom scrim so S1:E4 pill & progress bar stay sharp over bright posters
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                1.0f to Color.Black.copy(alpha = 0.68f)
+                            )
+                        )
                 )
             }
 
@@ -326,14 +398,14 @@ fun ContinueWatchingCard(
                             Modifier
                         }
                     )
-                    .border(Dimens.HairlineWidth, EuthopiarColors.HairlineDividerSubtle, ShapeM)
+                    .border(Dimens.HairlineWidth, Outline, ShapeS)
             )
 
-            // Top Season/Episode Tag
+            // Bottom dark S1:E4 pill above the progress bar
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(Dimens.spacing8)
+                    .align(Alignment.BottomStart)
+                    .padding(start = Dimens.spacing8, bottom = if (progress > 0f) 10.dp else Dimens.spacing8)
                     .then(
                         if (recedeFrame.isActive) {
                             Modifier.graphicsLayer { alpha = recedeFrame.badgeAlpha }
@@ -341,47 +413,34 @@ fun ContinueWatchingCard(
                             Modifier
                         }
                     )
-                    .clip(CircleShape)
+                    .clip(pillShape)
                     .background(pillFillColor)
-                    .border(
-                        Dimens.HairlineWidth,
-                        pillBorderColor,
-                        CircleShape
-                    )
-                    .padding(horizontal = Dimens.spacing8, vertical = Dimens.spacing4)
+                    .border(Dimens.HairlineWidth, pillBorderColor, pillShape)
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing4)
-                ) {
-                    Icon(
-                        imageVector = tagIcon,
-                        contentDescription = null,
-                        tint = pillContentColor,
-                        modifier = Modifier.size(Dimens.iconXS)
-                    )
-                    Text(
-                        text = tagText,
-                        style = TextStyle(
-                            fontFamily = AppFontFamily,
-                            fontWeight = if (isNewEpisode) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 11.sp,
-                            fontFeatureSettings = "tnum",
-                            color = pillContentColor
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = tagText,
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.02.em,
+                        fontFeatureSettings = "tnum",
+                        color = pillContentColor,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            // Bottom Accent Red Progress Bar
+            // Solid #F4F6FA thin progress bar along bottom edge
             if (progress > 0f) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(ShapeM)
+                        .clip(ShapeS)
                         .then(
                             if (recedeFrame.isActive) {
                                 Modifier.graphicsLayer { alpha = recedeFrame.badgeAlpha }
@@ -392,6 +451,8 @@ fun ContinueWatchingCard(
                 ) {
                     ProgressBarThin(
                         progress = progress,
+                        color = progressColor,
+                        trackColor = Color.White.copy(alpha = 0.22f),
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
                 }

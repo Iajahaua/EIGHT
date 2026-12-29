@@ -11,8 +11,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        val byngeVersionCode = (project.findProperty("byngeVersionCode") as? String)?.toIntOrNull() ?: 200
-        val byngeVersionName = (project.findProperty("byngeVersionName") as? String)?.takeIf { it.isNotBlank() } ?: "2.0.0"
+        val byngeVersionCode = (project.findProperty("byngeVersionCode") as? String)?.toIntOrNull() ?: 210
+        val byngeVersionName = (project.findProperty("byngeVersionName") as? String)?.takeIf { it.isNotBlank() } ?: "2.1.0"
 
         applicationId = "com.eight.app"
         minSdk = 26

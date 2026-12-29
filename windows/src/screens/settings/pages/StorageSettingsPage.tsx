@@ -46,7 +46,7 @@ export function StorageSettingsPage() {
       <GlassSurface radius="card" className="p-5 space-y-3 border border-white/12">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="text-sm font-semibold text-white">BYNGE Storage Breakdown</div>
+            <div className="text-sm font-semibold text-white">EIGHT Storage Breakdown</div>
             <div className="text-xs text-[var(--text-secondary)] tabular-nums">
               {downloadedBytes >= 1024 * 1024 * 1024 ? `${gbUsed} GB` : `${mbUsed} MB`} across {downloadCount} offline file(s)
             </div>

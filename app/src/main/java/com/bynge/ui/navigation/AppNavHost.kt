@@ -736,6 +736,7 @@ fun AppNavHost(
                     registry = registry,
                     liquidBackdropController = if (captureLiquidBackdrop && isHomeActiveRoute) liquidBackdropController else null,
                     onOpenUniverses = { navController.navigateSafely("universe_tracker") },
+                    onSearchClick = { navController.navigateSafely(NavTab.SEARCH.route) },
                     modifier = Modifier
                         .fillMaxSize()
                         .hazeSource(state = navbarHazeState),

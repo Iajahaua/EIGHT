@@ -15,7 +15,7 @@ type PluginsHubTab = 'repositories' | 'addons' | 'scrapers';
 
 export const CURATED_PLUGIN_REPOS: Array<{ name: string; description: string; url: string }> = [
   {
-    name: 'BYNGE / Euthopiar Official',
+    name: 'EIGHT Official',
     description: 'Core Movy & community high-speed streaming providers',
     url: 'https://raw.githubusercontent.com/TheARCreactorGUY/Plugins/main/manifest.json',
   },

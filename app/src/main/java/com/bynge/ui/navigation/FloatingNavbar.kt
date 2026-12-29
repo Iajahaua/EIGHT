@@ -735,22 +735,24 @@ private fun NavbarRow(
                     label = "press_${tab.name}"
                 )
 
+                val activeTabInk = if (isAmoled) Color.Black else Color(0xFF07080C)
                 val tint by animateColorAsState(
-                    targetValue = if (isExpanded || isHighlighted) accentInk else unselectedInk,
+                    targetValue = when {
+                        isExpanded -> activeTabInk
+                        isHighlighted -> accentInk
+                        else -> unselectedInk
+                    },
                     animationSpec = if (reduceMotion) snap() else tween(durationMillis = Motion.DurationMicro),
                     label = "tint_${tab.name}"
                 )
 
                 val capsuleFill by animateColorAsState(
                     targetValue = if (isExpanded) {
-                        Color.White.copy(
-                            alpha = when {
-                                pressed -> 0.22f
-                                isLiquidGlass -> 0.16f
-                                isAmoled -> 0.18f
-                                else -> 0.15f
-                            }
-                        )
+                        if (isAmoled) {
+                            AccentPrimaryAmoled.copy(alpha = if (pressed) 0.90f else 1f)
+                        } else {
+                            AccentPrimary.copy(alpha = if (pressed) 0.90f else 1f)
+                        }
                     } else {
                         Color.Transparent
                     },
@@ -760,7 +762,7 @@ private fun NavbarRow(
 
                 val capsuleBorderColor by animateColorAsState(
                     targetValue = if (isExpanded) {
-                        Color.White.copy(alpha = if (isAmoled) 0.26f else 0.22f)
+                        Color.Transparent
                     } else {
                         Color.Transparent
                     },

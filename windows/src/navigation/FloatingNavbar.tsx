@@ -6,7 +6,7 @@ export type NavTab = 'home' | 'search' | 'library' | 'profile';
 const TABS: Array<{ id: NavTab; label: string; Icon: typeof Home }> = [
   { id: 'home', label: 'Home', Icon: Home },
   { id: 'search', label: 'Search', Icon: Search },
-  { id: 'library', label: 'Vault', Icon: Bookmark },
+  { id: 'library', label: 'Library', Icon: Bookmark },
   { id: 'profile', label: 'Profile', Icon: User },
 ];
 

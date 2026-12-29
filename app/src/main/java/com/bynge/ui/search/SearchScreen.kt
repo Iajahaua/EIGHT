@@ -3,54 +3,76 @@ package com.bynge.ui.search
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -62,56 +84,59 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bynge.core.model.MediaItem
 import com.bynge.core.model.MediaType
-import com.bynge.ui.components.AnchoredInWindowGlassPopup
+import com.bynge.core.registry.PluginRegistry
+import com.bynge.core.repository.ProviderRepository
 import com.bynge.ui.components.OfflineBanner
+import com.bynge.ui.components.PosterCard
 import com.bynge.ui.components.tvFocusable
+import com.bynge.ui.icons.ByngeIcons
 import com.bynge.ui.longpress.LocalLongPressHazeState
+import com.bynge.ui.navigation.LocalNavbarVisible
 import com.bynge.ui.navigation.LocalTabReselection
 import com.bynge.ui.navigation.NavTab
-import com.bynge.ui.navigation.ObserveScrollForNavbar
 import com.bynge.ui.theme.AppTypography
+import com.bynge.ui.theme.Background
 import com.bynge.ui.theme.Dimens
-import com.bynge.ui.theme.EuthopiarMotionTokens
 import com.bynge.ui.theme.LocalAmoledMode
 import com.bynge.ui.theme.LocalNavigationLayout
 import com.bynge.ui.theme.LocalReduceMotion
 import com.bynge.ui.theme.Motion
-import com.bynge.ui.theme.ShapeCard
 import com.bynge.ui.theme.ShapeFull
 import com.bynge.ui.theme.ShapeM
 import com.bynge.ui.theme.ShapeS
+import com.bynge.ui.theme.SkeletonBase
+import com.bynge.ui.theme.SurfaceLow
 import com.bynge.ui.theme.TextPrimary
 import com.bynge.ui.theme.adaptiveHorizontalSafePadding
-import com.bynge.ui.theme.euthopiarGlassCard
 import com.bynge.ui.theme.gpuStaggeredEntrance
 import com.bynge.ui.theme.pressable
 import com.bynge.ui.theme.rememberWindowDimensions
 import com.bynge.ui.theme.tabularNumbers
 import com.bynge.ui.util.UserError
-import dev.chrisbanes.haze.HazeState
+import com.bynge.ui.util.toUserError
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val ALL_TYPE_OPTIONS = listOf("All types", "Movies", "Series", "Anime", "Live TV")
-private val GENRE_OPTIONS = listOf(
-    "All genres", "Action", "Comedy", "Drama", "Sci-Fi", "Animation",
-    "Thriller", "Horror", "Fantasy", "Romance", "Crime", "Mystery",
-    "Adventure", "Documentaries"
-)
-private val YEAR_OPTIONS = listOf(
-    "Any year", "2026", "2025", "2024", "2023", "2022", "2021", "2020",
-    "2010s", "2000s", "1990s", "Classic"
-)
+private val ObsidianBg = Color(0xFF07080C)
+private val ObsidianField = Color(0xFF0E1117)
+private val ObsidianHairline = Color(0x14FFFFFF)
+private val ObsidianFocusBorder = Color(0x66F4F6FA)
+private val OpticalWhite = Color(0xFFF4F6FA)
+private val OpticalInk = Color(0xFF07080C)
+
+private enum class SearchBodyMode {
+    BROWSE,
+    RESULTS
+}
 
 @Composable
 fun SearchScreen(
@@ -129,38 +154,43 @@ fun SearchScreen(
     val selectedGenre by viewModel.selectedGenreFilter.collectAsState()
     val selectedYear by viewModel.selectedYearFilter.collectAsState()
     val selectedSort by viewModel.selectedSort.collectAsState()
-    val cachedTrending by viewModel.cachedTrendingItems.collectAsState()
     val localMatches by viewModel.localMatches.collectAsState()
     val isLiveSearching by viewModel.isLiveSearching.collectAsState()
     val submittedQuery by viewModel.submittedQuery.collectAsState()
     val isRefining by viewModel.isRefining.collectAsState()
+    val activePlugin by PluginRegistry.Default.activePlugin.collectAsState()
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
-    val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
+    val isAmoled = LocalAmoledMode.current
     val windowDimensions = rememberWindowDimensions()
     val navLayout = LocalNavigationLayout.current
     val isWideScreen = windowDimensions.isWideViewport
     val listBottomClearance = navLayout.recommendedBottomContentPadding
+    val gridColumns = windowDimensions.posterGridColumns(
+        minItemWidth = 108.dp,
+        minCols = 3,
+        maxCols = 6,
+        reservedStartDp = 0.dp
+    )
 
     val searchHazeState = rememberHazeState()
     val scope = rememberCoroutineScope()
     val revealedKeys = remember { mutableSetOf<Any>() }
+    val navbarVisible = LocalNavbarVisible.current
 
-    // Dropdown popover state (only one open at a time)
-    var openDropdown by remember { mutableStateOf<String?>(null) } // "type", "genre", "year", "sort", null
+    // Live plugin search toggle + isolated state with stale-result guard
+    var isPluginSearchEnabled by rememberSaveable { mutableStateOf(false) }
+    var pluginResults by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var isPluginLoading by remember { mutableStateOf(false) }
+    var pluginError by remember { mutableStateOf<UserError?>(null) }
+    var pluginSearchNonce by remember { mutableIntStateOf(0) }
+    var latestCompletedPluginQuery by remember { mutableStateOf("") }
 
-    // Search input focus state for border highlight
+    // Search input focus & cursor state
     var isSearchFocused by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
-    val searchBarFocusScale by animateFloatAsState(
-        targetValue = if (isSearchFocused && !reduceMotion) 1.005f else 1f,
-        animationSpec = if (reduceMotion) snap() else EuthopiarMotionTokens.SpringSnappy,
-        label = "searchFocusScale"
-    )
-
-    // Text field state with cursor selection control
     var textFieldValue by remember {
         mutableStateOf(TextFieldValue(text = query, selection = TextRange(query.length)))
     }
@@ -171,102 +201,101 @@ fun SearchScreen(
         }
     }
 
-    // First entrance animation state using physics springs
-    var hasPlayedEntrance by rememberSaveable { mutableStateOf(false) }
-    val shouldAnimateEntrance = remember { !reduceMotion && !hasPlayedEntrance }
-
-    val headlineAnim1 = remember { Animatable(if (shouldAnimateEntrance) 0f else 1f) }
-    val headlineAnim2 = remember { Animatable(if (shouldAnimateEntrance) 0f else 1f) }
-    val searchBarAnim = remember { Animatable(if (shouldAnimateEntrance) 0f else 1f) }
-    val contentAnim = remember { Animatable(if (shouldAnimateEntrance) 0f else 1f) }
-
-    var isClearingRecents by remember { mutableStateOf(false) }
-    var removingRecentQuery by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        if (shouldAnimateEntrance) {
-            launch {
-                headlineAnim1.animateTo(1f, animationSpec = EuthopiarMotionTokens.SpringSheet)
-            }
-            launch {
-                delay(30)
-                headlineAnim2.animateTo(1f, animationSpec = EuthopiarMotionTokens.SpringSheet)
-            }
-            launch {
-                delay(60)
-                searchBarAnim.animateTo(1f, animationSpec = EuthopiarMotionTokens.SpringSheet)
-            }
-            launch {
-                delay(90)
-                contentAnim.animateTo(1f, animationSpec = EuthopiarMotionTokens.SpringSheet)
-            }
-            hasPlayedEntrance = true
-        } else {
-            headlineAnim1.snapTo(1f)
-            headlineAnim2.snapTo(1f)
-            searchBarAnim.snapTo(1f)
-            contentAnim.snapTo(1f)
-        }
-    }
-
     // Toast state for undoing cleared recents
     var toastVisible by remember { mutableStateOf(false) }
     var previousRecentSearches by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    // Dismiss toast on typing
+    LaunchedEffect(Unit) {
+        navbarVisible.value = true
+    }
+
     LaunchedEffect(query) {
         if (query.isNotBlank() && toastVisible) {
             toastVisible = false
         }
     }
 
-    // Back handling: Intercept back gesture on Results screen to glide back to Search screen
-    BackHandler(enabled = isResultsActive) {
-        viewModel.backToSearch()
-    }
-
-    val searchListState = rememberLazyListState()
-    val resultsListState = rememberLazyListState()
-    val navbarVisible = com.bynge.ui.navigation.LocalNavbarVisible.current
-
-    LaunchedEffect(Unit) {
-        navbarVisible.value = true
-    }
-
-    val trimmedLiveQuery = query.trim()
-    LaunchedEffect(trimmedLiveQuery.isNotEmpty(), localMatches.size, isResultsActive) {
-        if (!isResultsActive && trimmedLiveQuery.isNotEmpty()) {
-            searchListState.scrollToItem(0)
+    // Run real live plugin search with debounce and stale-result guard when pill toggle is ON
+    val trimmedQuery = query.trim()
+    LaunchedEffect(isPluginSearchEnabled, trimmedQuery, activePlugin.name, pluginSearchNonce) {
+        if (!isPluginSearchEnabled) {
+            isPluginLoading = false
+            pluginError = null
+            return@LaunchedEffect
+        }
+        if (trimmedQuery.isBlank()) {
+            pluginResults = emptyList()
+            isPluginLoading = false
+            pluginError = null
+            latestCompletedPluginQuery = ""
+            return@LaunchedEffect
+        }
+        val requestQuery = trimmedQuery
+        isPluginLoading = true
+        pluginError = null
+        delay(320L)
+        try {
+            val hits = ProviderRepository.Default.search(requestQuery, isGlobal = false)
+            if (isPluginSearchEnabled && query.trim() == requestQuery) {
+                pluginResults = hits.distinctBy { "${it.type.name}_${it.provider ?: "p"}_${it.id}" }
+                latestCompletedPluginQuery = requestQuery
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (isPluginSearchEnabled && query.trim() == requestQuery) {
+                pluginResults = emptyList()
+                pluginError = e.toUserError()
+                latestCompletedPluginQuery = requestQuery
+            }
+        } finally {
+            if (query.trim() == requestQuery || !isPluginSearchEnabled) {
+                isPluginLoading = false
+            }
         }
     }
 
-    // Tab reselection: Tapping Search tab while on Results screen returns to root Search screen, or scrolls to top
+    val isShowingResults = isResultsActive || trimmedQuery.isNotEmpty()
+    val bodyMode = if (isShowingResults) SearchBodyMode.RESULTS else SearchBodyMode.BROWSE
+
+    BackHandler(enabled = isResultsActive || trimmedQuery.isNotEmpty()) {
+        if (isResultsActive) {
+            viewModel.clearQueryAndBack()
+        } else {
+            viewModel.clearQuery()
+        }
+        textFieldValue = TextFieldValue("", TextRange.Zero)
+        pluginResults = emptyList()
+        pluginError = null
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
+    val browseGridState = rememberLazyGridState()
+    val resultsGridState = rememberLazyGridState()
+
     val tabReselectionEvents = LocalTabReselection.current
     LaunchedEffect(tabReselectionEvents) {
         tabReselectionEvents.collect { tab ->
             if (tab == NavTab.SEARCH) {
-                if (isResultsActive) {
-                    viewModel.backToSearch()
+                if (isResultsActive || trimmedQuery.isNotEmpty()) {
+                    viewModel.clearQueryAndBack()
+                    textFieldValue = TextFieldValue("", TextRange.Zero)
+                } else if (browseGridState.firstVisibleItemIndex > 0 || browseGridState.firstVisibleItemScrollOffset > 0) {
+                    browseGridState.animateScrollToItem(0)
                 } else {
-                    if (searchListState.firstVisibleItemIndex > 0 || searchListState.firstVisibleItemScrollOffset > 0) {
-                        searchListState.animateScrollToItem(0)
-                    } else {
-                        textFieldValue = textFieldValue.copy(selection = TextRange(textFieldValue.text.length))
-                        searchFocusRequester.requestFocus()
-                        keyboardController?.show()
-                    }
+                    textFieldValue = textFieldValue.copy(selection = TextRange(textFieldValue.text.length))
+                    searchFocusRequester.requestFocus()
+                    keyboardController?.show()
                 }
             }
         }
     }
 
-    // Dismiss keyboard on scrolling without clearing focus abruptly during fling
-    val isSearchScrolling by remember { derivedStateOf { searchListState.isScrollInProgress } }
-    val isResultsScrolling by remember { derivedStateOf { resultsListState.isScrollInProgress } }
-    LaunchedEffect(isSearchScrolling || isResultsScrolling) {
-        if (isSearchScrolling || isResultsScrolling) {
+    val isBrowseScrolling by remember { derivedStateOf { browseGridState.isScrollInProgress } }
+    val isResultsScrolling by remember { derivedStateOf { resultsGridState.isScrollInProgress } }
+    LaunchedEffect(isBrowseScrolling || isResultsScrolling) {
+        if (isBrowseScrolling || isResultsScrolling) {
             keyboardController?.hide()
-            openDropdown = null
         }
     }
 
@@ -277,24 +306,64 @@ fun SearchScreen(
         }
     }
 
-    CompositionLocalProvider(LocalLongPressHazeState provides searchHazeState) {
-    Box(modifier = modifier.fillMaxSize()) {
-        SearchAmbientHazeBackground(
-            hazeState = searchHazeState,
-            modifier = Modifier
+    val baseBg = if (isAmoled) Color.Black else ObsidianBg
+
+    // Derive displayed global results safely with stale-result guard
+    val activeGlobalQuery = (uiState as? SearchUiState.Results)?.query?.takeIf { it.isNotBlank() }
+        ?: (uiState as? SearchUiState.Empty)?.query?.takeIf { it.isNotBlank() }
+        ?: submittedQuery.ifBlank { trimmedQuery }
+
+    val displayedGlobalResults = remember(
+        uiState,
+        localMatches,
+        trimmedQuery,
+        isResultsActive,
+        selectedType,
+        selectedGenre,
+        selectedYear,
+        selectedSort,
+        activeGlobalQuery
+    ) {
+        val baseList = when {
+            isResultsActive && uiState is SearchUiState.Results -> (uiState as SearchUiState.Results).items
+            trimmedQuery.isNotEmpty() -> localMatches
+            else -> emptyList()
+        }
+        val filtered = filterSearchMedia(baseList, selectedType, selectedGenre, selectedYear)
+        val sorted = when (selectedSort) {
+            SearchSortOption.BEST_MATCH -> rankSearchResultsBestMatch(filtered, activeGlobalQuery)
+            SearchSortOption.RATING -> filtered.sortedByDescending { it.rating?.toFloatOrNull() ?: 0f }
+            SearchSortOption.NEWEST -> filtered.sortedByDescending { it.year ?: 0 }
+            SearchSortOption.A_TO_Z -> filtered.sortedBy { it.title.lowercase() }
+        }
+        sorted.distinctBy { "${it.type.name}_${it.provider ?: "item"}_${it.id}" }
+    }
+
+    val displayedResults = if (isPluginSearchEnabled) pluginResults else displayedGlobalResults
+    val showLoadingSpinner = if (isPluginSearchEnabled) {
+        isPluginLoading
+    } else {
+        (isResultsActive && uiState is SearchUiState.Searching) ||
+            (!isResultsActive && trimmedQuery.length >= 2 && isLiveSearching && displayedGlobalResults.isEmpty())
+    }
+    val isRefiningInline = if (isPluginSearchEnabled) {
+        isPluginLoading && pluginResults.isNotEmpty()
+    } else {
+        isRefining || (!isResultsActive && isLiveSearching && displayedGlobalResults.isNotEmpty())
+    }
+
+    CompositionLocalProviderSafe(searchHazeState) {
+        Box(
+            modifier = modifier
                 .fillMaxSize()
+                .background(baseBg)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .hazeSource(state = searchHazeState)
                     .statusBarsPadding()
                     .adaptiveHorizontalSafePadding()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        openDropdown = null
-                    }
             ) {
                 Column(
                     modifier = Modifier
@@ -309,113 +378,47 @@ fun SearchScreen(
                                 Modifier.fillMaxWidth()
                             }
                         )
-                        .padding(horizontal = Dimens.spacing20)
+                        .padding(horizontal = Dimens.spacing16)
                 ) {
-                    // 1. Collapsing Top Headline: "Find\nsomething." (single compact line in compact landscape height)
-                    AnimatedVisibility(
-                        visible = !isResultsActive,
-                        enter = if (reduceMotion) fadeIn(snap()) else (
-                            fadeIn(animationSpec = tween(Motion.DurationPopoverEnter, easing = Motion.EaseOutQuint)) +
-                            expandVertically(
-                                animationSpec = EuthopiarMotionTokens.SpringAccordionSize,
-                                expandFrom = Alignment.Bottom
-                            )
-                        ),
-                        exit = if (reduceMotion) fadeOut(snap()) else (
-                            fadeOut(animationSpec = tween(Motion.DurationExit)) +
-                            shrinkVertically(
-                                animationSpec = EuthopiarMotionTokens.SpringAccordionSize,
-                                shrinkTowards = Alignment.Top
-                            )
-                        )
-                    ) {
-                        if (windowDimensions.isCompactHeight) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = Dimens.spacing8),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                Text(
-                                    text = "Discover.",
-                                    style = SearchTokens.LargeHeadline.copy(fontSize = 26.sp, lineHeight = 30.sp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.graphicsLayer {
-                                        alpha = headlineAnim1.value
-                                        translationY = (1f - headlineAnim1.value) * 8.dp.toPx()
-                                    }
-                                )
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = Dimens.spacing16, bottom = Dimens.spacing8),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    Text(
-                                        text = "Discover",
-                                        style = SearchTokens.LargeHeadline,
-                                        modifier = Modifier.graphicsLayer {
-                                            alpha = headlineAnim1.value
-                                            translationY = (1f - headlineAnim1.value) * 12.dp.toPx()
-                                        }
-                                    )
-                                    Text(
-                                        text = "EIGHT.",
-                                        style = SearchTokens.LargeHeadline.copy(
-                                            color = com.bynge.ui.theme.LocalByngeAccentColor.current
-                                        ),
-                                        modifier = Modifier.graphicsLayer {
-                                            alpha = headlineAnim2.value
-                                            translationY = (1f - headlineAnim2.value) * 12.dp.toPx()
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(Dimens.spacing12))
 
-                    // 2. SEARCH BAR ROW (GPU focus scale, 48dp touch floor)
+                    // 1. Clean Rounded Obsidian Search Field Row
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(Dimens.minTouchTarget),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Back button on Results screen (48dp touch floor, 40dp visual glass)
                         AnimatedVisibility(
-                            visible = isResultsActive,
-                            enter = if (reduceMotion) fadeIn(snap()) else (
-                                fadeIn(animationSpec = tween(Motion.DurationEnter, easing = Motion.EaseOutQuint)) +
-                                scaleIn(initialScale = 0.92f, animationSpec = EuthopiarMotionTokens.SpringSnappy)
-                            ),
-                            exit = if (reduceMotion) fadeOut(snap()) else (
-                                fadeOut(animationSpec = tween(Motion.DurationExit)) +
-                                scaleOut(targetScale = 0.92f, animationSpec = tween(Motion.DurationExit))
-                            )
+                            visible = isShowingResults,
+                            enter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(Motion.DurationEnter)),
+                            exit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(Motion.DurationExit))
                         ) {
                             Row {
                                 Box(
                                     modifier = Modifier
                                         .size(Dimens.minTouchTarget)
-                                        .tvFocusable(shape = ShapeM)
+                                        .tvFocusable(shape = CircleShape)
                                         .pressable(
                                             role = Role.Button,
-                                            onClickLabel = "Back to search",
-                                            onClick = { viewModel.backToSearch() }
+                                            onClickLabel = "Back to browse",
+                                            onClick = {
+                                                viewModel.clearQueryAndBack()
+                                                textFieldValue = TextFieldValue("", TextRange.Zero)
+                                                pluginResults = emptyList()
+                                                pluginError = null
+                                                focusManager.clearFocus()
+                                                keyboardController?.hide()
+                                            }
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .size(Dimens.spacing40)
-                                            .searchGlassSurface(
-                                                shape = ShapeM,
-                                                hazeState = searchHazeState
-                                            ),
+                                            .clip(CircleShape)
+                                            .background(ObsidianField)
+                                            .border(Dimens.HairlineWidth, ObsidianHairline, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -430,34 +433,24 @@ fun SearchScreen(
                             }
                         }
 
-                        // Glass Search Bar (GPU transforms only, no layout-thrashing animateContentSize)
+                        val fieldShape = RoundedCornerShape(14.dp)
+                        val fieldBorder = if (isSearchFocused) ObsidianFocusBorder else ObsidianHairline
+
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .graphicsLayer {
-                                    scaleX = searchBarFocusScale
-                                    scaleY = searchBarFocusScale
-                                    if (!isResultsActive) {
-                                        alpha = searchBarAnim.value
-                                        translationY = (1f - searchBarAnim.value) * 12.dp.toPx()
-                                    }
+                                .clip(fieldShape)
+                                .background(ObsidianField, fieldShape)
+                                .border(Dimens.HairlineWidth, fieldBorder, fieldShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    textFieldValue = textFieldValue.copy(selection = TextRange(textFieldValue.text.length))
+                                    searchFocusRequester.requestFocus()
+                                    keyboardController?.show()
                                 }
-                                .searchGlassSurface(
-                                    shape = ShapeCard,
-                                    hazeState = searchHazeState,
-                                    isActive = isSearchFocused
-                                )
-                                .pressable(
-                                    scaleDown = 0.985f,
-                                    role = Role.Button,
-                                    onClickLabel = "Search input field",
-                                    onClick = {
-                                        textFieldValue = textFieldValue.copy(selection = TextRange(textFieldValue.text.length))
-                                        searchFocusRequester.requestFocus()
-                                        keyboardController?.show()
-                                    }
-                                )
                                 .padding(start = Dimens.spacing16, end = Dimens.spacing4),
                             contentAlignment = Alignment.CenterStart
                         ) {
@@ -468,7 +461,7 @@ fun SearchScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Search,
                                     contentDescription = null,
-                                    tint = if (isSearchFocused || query.isNotBlank()) TextPrimary else SearchTokens.TextMuted,
+                                    tint = if (isSearchFocused || query.isNotBlank()) OpticalWhite else Color.White.copy(alpha = 0.48f),
                                     modifier = Modifier.size(Dimens.iconM)
                                 )
 
@@ -477,8 +470,15 @@ fun SearchScreen(
                                 Box(modifier = Modifier.weight(1f)) {
                                     if (query.isEmpty()) {
                                         Text(
-                                            text = "Movies, series, anime",
-                                            style = AppTypography.bodyLarge.copy(fontSize = 15.sp, color = SearchTokens.TextMuted),
+                                            text = if (isPluginSearchEnabled && activePlugin.name != "No Provider") {
+                                                "Search ${activePlugin.name}..."
+                                            } else {
+                                                "Movies, series, anime..."
+                                            },
+                                            style = AppTypography.bodyLarge.copy(
+                                                fontSize = 15.sp,
+                                                color = Color.White.copy(alpha = 0.44f)
+                                            ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -489,12 +489,23 @@ fun SearchScreen(
                                         onValueChange = { newValue ->
                                             textFieldValue = newValue
                                             if (newValue.text != query) {
-                                                viewModel.onQueryChange(newValue.text)
+                                                if (isPluginSearchEnabled) {
+                                                    viewModel.currentQuery.value = newValue.text
+                                                    if (newValue.text.isBlank()) {
+                                                        pluginResults = emptyList()
+                                                        pluginError = null
+                                                    }
+                                                } else {
+                                                    viewModel.onQueryChange(newValue.text)
+                                                }
                                             }
                                         },
                                         singleLine = true,
-                                        textStyle = AppTypography.bodyLarge.copy(fontSize = 15.sp, color = TextPrimary),
-                                        cursorBrush = SolidColor(TextPrimary),
+                                        textStyle = AppTypography.bodyLarge.copy(
+                                            fontSize = 15.sp,
+                                            color = TextPrimary
+                                        ),
+                                        cursorBrush = SolidColor(OpticalWhite),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .focusRequester(searchFocusRequester)
@@ -503,20 +514,27 @@ fun SearchScreen(
                                         keyboardActions = KeyboardActions(onSearch = {
                                             keyboardController?.hide()
                                             focusManager.clearFocus()
-                                            viewModel.submitImmediateSearch(textFieldValue.text)
+                                            val q = textFieldValue.text.trim()
+                                            if (q.isNotEmpty()) {
+                                                if (isPluginSearchEnabled) {
+                                                    viewModel.commitSearch(q)
+                                                    pluginSearchNonce += 1
+                                                } else {
+                                                    viewModel.submitImmediateSearch(q)
+                                                }
+                                            }
                                         })
                                     )
                                 }
 
-                                // Trailing slot: 48dp accessible hit target for Clear or Refinement spinner
                                 Box(
                                     modifier = Modifier.size(Dimens.minTouchTarget),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (isRefining) {
+                                    if (isRefiningInline) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(Dimens.iconS),
-                                            color = TextPrimary.copy(alpha = 0.75f),
+                                            color = OpticalWhite.copy(alpha = 0.78f),
                                             strokeWidth = 2.dp
                                         )
                                     } else if (query.isNotEmpty()) {
@@ -530,6 +548,9 @@ fun SearchScreen(
                                                     onClick = {
                                                         viewModel.clearQuery()
                                                         textFieldValue = TextFieldValue("", TextRange.Zero)
+                                                        pluginResults = emptyList()
+                                                        pluginError = null
+                                                        latestCompletedPluginQuery = ""
                                                         searchFocusRequester.requestFocus()
                                                         keyboardController?.show()
                                                     }
@@ -539,7 +560,7 @@ fun SearchScreen(
                                             Icon(
                                                 imageVector = Icons.Outlined.Close,
                                                 contentDescription = "Clear search",
-                                                tint = SearchTokens.TextMuted,
+                                                tint = Color.White.copy(alpha = 0.62f),
                                                 modifier = Modifier.size(Dimens.iconS)
                                             )
                                         }
@@ -551,882 +572,469 @@ fun SearchScreen(
 
                     Spacer(modifier = Modifier.height(Dimens.spacing8))
 
-                    // 3. FILTER DROPDOWN ROW (Equal-width, persistent across Search and Results screens)
+                    // 2. Subtle "Search Plugins" pill toggle row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
                     ) {
-                        // 1. All Types Dropdown
-                        val currentTypeLabel = when (selectedType) {
-                            MediaType.MOVIE -> "Movies"
-                            MediaType.TV_SERIES -> "Series"
-                            MediaType.ANIME -> "Anime"
-                            MediaType.LIVE_TV -> "Live TV"
-                            null -> "All types"
+                        val pillShape = RoundedCornerShape(999.dp)
+                        val pillBg = if (isPluginSearchEnabled) OpticalWhite else ObsidianField
+                        val pillInk = if (isPluginSearchEnabled) OpticalInk else Color.White.copy(alpha = 0.78f)
+                        val pillBorder = if (isPluginSearchEnabled) Color.Transparent else ObsidianHairline
+
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 40.dp)
+                                .tvFocusable(shape = pillShape)
+                                .pressable(
+                                    role = Role.Switch,
+                                    onClickLabel = if (isPluginSearchEnabled) "Disable Search Plugins" else "Enable Search Plugins",
+                                    onClick = {
+                                        val next = !isPluginSearchEnabled
+                                        isPluginSearchEnabled = next
+                                        pluginError = null
+                                        val q = textFieldValue.text.trim()
+                                        if (!next) {
+                                            if (q.isNotEmpty()) {
+                                                viewModel.submitImmediateSearch(q)
+                                            }
+                                        } else if (q.isNotEmpty()) {
+                                            pluginSearchNonce += 1
+                                        }
+                                    }
+                                ),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .height(32.dp)
+                                    .clip(pillShape)
+                                    .background(pillBg, pillShape)
+                                    .border(Dimens.HairlineWidth, pillBorder, pillShape)
+                                    .padding(horizontal = Dimens.spacing12),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = ByngeIcons.Extension,
+                                    contentDescription = null,
+                                    tint = pillInk,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Search Plugins",
+                                    style = AppTypography.bodySmall.copy(
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (isPluginSearchEnabled) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = pillInk
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
-                        SearchGlassDropdown(
-                            label = "All types",
-                            selectedValue = if (selectedType != null) currentTypeLabel else null,
-                            options = ALL_TYPE_OPTIONS,
-                            onSelect = { option ->
-                                val newType = when (option) {
-                                    "Movies" -> MediaType.MOVIE
-                                    "Series" -> MediaType.TV_SERIES
-                                    "Anime" -> MediaType.ANIME
-                                    "Live TV" -> MediaType.LIVE_TV
-                                    else -> null
-                                }
-                                viewModel.setTypeFilter(newType)
-                            },
-                            isExpanded = openDropdown == "type",
-                            onToggleExpand = { openDropdown = if (openDropdown == "type") null else "type" },
-                            onDismiss = { if (openDropdown == "type") openDropdown = null },
-                            hazeState = searchHazeState,
-                            modifier = Modifier.weight(1f)
-                        )
 
-                        // 2. Genre Dropdown (anchors to TopCenter to prevent right edge screen overflow)
-                        SearchGlassDropdown(
-                            label = "Genre",
-                            selectedValue = selectedGenre,
-                            options = GENRE_OPTIONS,
-                            onSelect = { option ->
-                                viewModel.setGenreFilter(option)
-                            },
-                            isExpanded = openDropdown == "genre",
-                            onToggleExpand = { openDropdown = if (openDropdown == "genre") null else "genre" },
-                            onDismiss = { if (openDropdown == "genre") openDropdown = null },
-                            hazeState = searchHazeState,
-                            isCenter = true,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        // 3. Year Dropdown (trailing pill anchors inward to Alignment.TopEnd)
-                        SearchGlassDropdown(
-                            label = "Year",
-                            selectedValue = selectedYear,
-                            options = YEAR_OPTIONS,
-                            onSelect = { option ->
-                                viewModel.setYearFilter(option)
-                            },
-                            isExpanded = openDropdown == "year",
-                            onToggleExpand = { openDropdown = if (openDropdown == "year") null else "year" },
-                            onDismiss = { if (openDropdown == "year") openDropdown = null },
-                            hazeState = searchHazeState,
-                            isTrailing = true,
-                            modifier = Modifier.weight(1f)
-                        )
+                        if (isPluginSearchEnabled && activePlugin.name.isNotBlank() && activePlugin.name != "No Provider") {
+                            Text(
+                                text = activePlugin.name,
+                                style = AppTypography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    color = Color.White.copy(alpha = 0.48f)
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(Dimens.spacing8))
-
-                    // Offline Awareness Banner
+                    Spacer(modifier = Modifier.height(Dimens.spacing4))
                     OfflineBanner()
 
-                    // MAIN CONTENT CONTAINER: Smooth transition between Search screen and Results screen
+                    // 3. Body Content: Flicko 2-col Genre Tiles OR Crisp 3-col 2:3 Poster Results Grid
                     AnimatedContent(
-                        targetState = isResultsActive,
-                        modifier = Modifier.hazeSource(state = searchHazeState),
+                        targetState = bodyMode,
                         transitionSpec = {
                             if (reduceMotion) {
                                 fadeIn(snap()) togetherWith fadeOut(snap())
                             } else {
-                                (fadeIn(animationSpec = tween(Motion.DurationPopoverEnter, delayMillis = 40)) +
-                                 slideInVertically(animationSpec = EuthopiarMotionTokens.SpringAccordion) { it / 6 }) togetherWith
-                                (fadeOut(animationSpec = tween(Motion.DurationExit)) +
-                                 slideOutVertically(animationSpec = tween(Motion.DurationExit)) { -it / 8 })
+                                fadeIn(tween(Motion.DurationPopoverEnter)) togetherWith
+                                    fadeOut(tween(Motion.DurationExit))
                             }
                         },
-                        label = "SearchToResultsTransition"
-                    ) { resultsActive ->
-                        if (!resultsActive) {
-                            // ----------------------------------------------------
-                            // PART 2: SEARCH SCREEN (Before query submitted)
-                            // ----------------------------------------------------
-                            val filteredLocalMatches = remember(localMatches, selectedType, selectedGenre, selectedYear) {
-                                filterSearchMedia(localMatches, selectedType, selectedGenre, selectedYear)
-                            }
-                            val trendingList = (uiState as? SearchUiState.Trending)?.items ?: cachedTrending
-                            val filteredTrending = remember(trendingList, selectedType, selectedGenre, selectedYear) {
-                                filterSearchMedia(trendingList, selectedType, selectedGenre, selectedYear)
-                            }
-                            LazyColumn(
-                                state = searchListState,
-                                contentPadding = PaddingValues(bottom = listBottomClearance, top = Dimens.spacing8),
+                        modifier = Modifier.weight(1f),
+                        label = "SearchBodyTransition"
+                    ) { mode ->
+                        if (mode == SearchBodyMode.BROWSE) {
+                            LazyVerticalGrid(
+                                state = browseGridState,
+                                columns = GridCells.Fixed(2),
+                                contentPadding = PaddingValues(
+                                    top = Dimens.spacing8,
+                                    bottom = listBottomClearance
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.spacing12),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                val trimmedQuery = query.trim()
-                                if (trimmedQuery.isNotEmpty()) {
-                                    item(key = "submit_search_row") {
-                                        SearchSubmitActionRow(
-                                            queryText = trimmedQuery,
-                                            hazeState = searchHazeState,
-                                            onClick = {
-                                                keyboardController?.hide()
-                                                focusManager.clearFocus()
-                                                viewModel.submitImmediateSearch(query)
-                                            },
-                                            modifier = Modifier.padding(top = Dimens.spacing4, bottom = Dimens.spacing12)
-                                        )
-                                    }
-                                }
-
-                                if (filteredLocalMatches.isNotEmpty() || (trimmedQuery.length >= 2 && isLiveSearching)) {
-                                    item(key = "instant_matches_header") {
+                                // Subtle compact recent chips row when history exists
+                                if (recentSearches.isNotEmpty()) {
+                                    item(span = { GridItemSpan(2) }, key = "recent_chips_header") {
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(top = Dimens.spacing4, bottom = Dimens.spacing4)
+                                                .padding(bottom = Dimens.spacing4)
                                         ) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Text(
-                                                    text = "Live results",
-                                                    style = SearchTokens.SectionLabel
-                                                )
-                                                if (isLiveSearching) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(12.dp),
-                                                        color = TextPrimary.copy(alpha = 0.72f),
-                                                        strokeWidth = 1.6.dp
-                                                    )
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.height(Dimens.spacing8))
-                                            SearchHairlineDivider()
-                                        }
-                                    }
-
-                                    itemsIndexed(
-                                        items = filteredLocalMatches,
-                                        key = { _, item -> "instant_${item.type.name}_${item.id}" }
-                                    ) { index, item ->
-                                        TrendingRankedRow(
-                                            rank = index + 1,
-                                            item = item,
-                                            onClick = {
-                                                keyboardController?.hide()
-                                                focusManager.clearFocus()
-                                                viewModel.commitSearch(item.title)
-                                                onMediaClick(item)
-                                            },
-                                            modifier = Modifier.animateItem()
-                                        )
-                                    }
-
-                                    item(key = "instant_matches_spacer") {
-                                        Spacer(modifier = Modifier.height(Dimens.spacing16))
-                                    }
-                                }
-
-                                // 1. Recent Searches Section (always anchored at index 0 when query is empty)
-                                item(key = "recent_section") {
-                                    AnimatedVisibility(
-                                        visible = !isClearingRecents && recentSearches.isNotEmpty(),
-                                        enter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(Motion.DurationPopoverEnter)) + expandVertically(EuthopiarMotionTokens.SpringAccordionSize),
-                                        exit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(Motion.DurationExit)) + shrinkVertically(EuthopiarMotionTokens.SpringAccordionSize)
-                                    ) {
-                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .graphicsLayer {
-                                                        alpha = contentAnim.value
-                                                    }
-                                                    .padding(top = Dimens.spacing8, bottom = Dimens.spacing4),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = "Recent",
-                                                    style = SearchTokens.SectionLabel
+                                                    text = "RECENT",
+                                                    style = AppTypography.bodySmall.copy(
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        letterSpacing = 0.9.sp,
+                                                        color = Color.White.copy(alpha = 0.45f)
+                                                    )
                                                 )
-
                                                 Box(
                                                     modifier = Modifier
-                                                        .defaultMinSize(minWidth = Dimens.minTouchTarget, minHeight = Dimens.minTouchTarget)
+                                                        .heightIn(min = 32.dp)
                                                         .tvFocusable(shape = ShapeS)
                                                         .pressable(
                                                             role = Role.Button,
-                                                            onClickLabel = "Clear all recent searches",
+                                                            onClickLabel = "Clear recent searches",
                                                             onClick = {
-                                                                scope.launch {
-                                                                    isClearingRecents = true
-                                                                    delay(if (reduceMotion) 0L else 200L)
-                                                                    previousRecentSearches = recentSearches
-                                                                    viewModel.clearRecentSearches()
-                                                                    isClearingRecents = false
-                                                                    toastVisible = true
-                                                                }
+                                                                previousRecentSearches = recentSearches
+                                                                viewModel.clearRecentSearches()
+                                                                toastVisible = true
                                                             }
                                                         )
-                                                        .padding(horizontal = Dimens.spacing8),
+                                                        .padding(horizontal = Dimens.spacing4),
                                                     contentAlignment = Alignment.CenterEnd
                                                 ) {
                                                     Text(
-                                                        text = "Clear all",
-                                                        style = AppTypography.bodySmall.copy(color = SearchTokens.TextMuted)
+                                                        text = "Clear",
+                                                        style = AppTypography.bodySmall.copy(
+                                                            fontSize = 12.sp,
+                                                            color = Color.White.copy(alpha = 0.50f)
+                                                        )
                                                     )
                                                 }
                                             }
-
                                             Spacer(modifier = Modifier.height(Dimens.spacing4))
-                                            SearchHairlineDivider()
-
-                                            recentSearches.take(6).forEachIndexed { _, recent ->
-                                                val rowVisible = removingRecentQuery != recent
-                                                AnimatedVisibility(
-                                                    visible = rowVisible,
-                                                    exit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(Motion.DurationExit)) + shrinkVertically(EuthopiarMotionTokens.SpringAccordionSize)
-                                                ) {
-                                                    RecentSearchRow(
-                                                        query = recent,
-                                                        onClick = {
-                                                            keyboardController?.hide()
-                                                            viewModel.submitImmediateSearch(recent)
-                                                        },
-                                                        onRemove = {
-                                                            scope.launch {
-                                                                removingRecentQuery = recent
-                                                                delay(if (reduceMotion) 0L else 160L)
-                                                                viewModel.removeRecentSearch(recent)
-                                                                removingRecentQuery = null
-                                                            }
-                                                        },
-                                                        modifier = Modifier.graphicsLayer {
-                                                            alpha = contentAnim.value
-                                                        }
-                                                    )
-                                                }
-                                            }
-
-                                            Spacer(modifier = Modifier.height(Dimens.spacing16))
-                                        }
-                                    }
-                                }
-
-                                // 2. Trending Today Section
-                                item(key = "trending_header") {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .graphicsLayer {
-                                                alpha = contentAnim.value
-                                            }
-                                            .padding(top = Dimens.spacing8, bottom = Dimens.spacing4)
-                                    ) {
-                                        Text(
-                                            text = "Trending today",
-                                            style = SearchTokens.SectionLabel
-                                        )
-                                        Spacer(modifier = Modifier.height(Dimens.spacing8))
-                                        SearchHairlineDivider()
-                                    }
-                                }
-
-                                if (trendingList.isEmpty() && (uiState as? SearchUiState.Trending)?.isLoading == true) {
-                                    items(5) {
-                                        ResultSkeletonRow(isFirst = false)
-                                    }
-                                } else if (filteredTrending.isEmpty() && trendingList.isNotEmpty()) {
-                                    item(key = "trending_filter_empty") {
-                                        Text(
-                                            text = "No trending titles match active filters",
-                                            style = AppTypography.bodySmall.copy(color = SearchTokens.TextMuted),
-                                            modifier = Modifier.padding(vertical = Dimens.spacing16)
-                                        )
-                                    }
-                                } else {
-                                    itemsIndexed(
-                                        items = filteredTrending.take(10),
-                                        key = { _, item -> "trending_${item.id}_${item.provider ?: "p"}" }
-                                    ) { index, item ->
-                                        val rowKey = "trending_${item.id}_${item.provider ?: "p"}"
-                                        TrendingRankedRow(
-                                            rank = index + 1,
-                                            item = item,
-                                            onClick = { onMediaClick(item) },
-                                            modifier = Modifier
-                                                .animateItem()
-                                                .gpuStaggeredEntrance(
-                                                    key = rowKey,
-                                                    index = index,
-                                                    revealedKeys = revealedKeys,
-                                                    translateY = 8.dp
-                                                )
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            // ----------------------------------------------------
-                            // PART 3: RESULTS SCREEN (After query submitted)
-                            // ----------------------------------------------------
-                            val activeQuery = (uiState as? SearchUiState.Results)?.query?.takeIf { it.isNotBlank() }
-                                ?: (uiState as? SearchUiState.Empty)?.query?.takeIf { it.isNotBlank() }
-                                ?: submittedQuery.ifBlank { query }
-                            val resultsHeadlineAnim = remember { Animatable(if (reduceMotion) 1f else 0f) }
-                            LaunchedEffect(activeQuery) {
-                                if (!reduceMotion) {
-                                    resultsHeadlineAnim.snapTo(0f)
-                                    resultsHeadlineAnim.animateTo(1f, animationSpec = EuthopiarMotionTokens.SpringSheet)
-                                } else {
-                                    resultsHeadlineAnim.snapTo(1f)
-                                }
-                                if (resultsListState.firstVisibleItemIndex > 0 || resultsListState.firstVisibleItemScrollOffset > 0) {
-                                    resultsListState.scrollToItem(0)
-                                }
-                            }
-
-                            // Compute filtered and sorted results
-                            val rawResults = (uiState as? SearchUiState.Results)?.items ?: emptyList()
-                            val filteredResults = remember(rawResults, selectedType, selectedGenre, selectedYear, selectedSort, activeQuery) {
-                                val list = filterSearchMedia(rawResults, selectedType, selectedGenre, selectedYear)
-
-                                // Sort
-                                when (selectedSort) {
-                                    SearchSortOption.BEST_MATCH -> rankSearchResultsBestMatch(list, activeQuery)
-                                    SearchSortOption.RATING -> {
-                                        list.sortedByDescending { it.rating?.toFloatOrNull() ?: 0f }
-                                    }
-                                    SearchSortOption.NEWEST -> {
-                                        list.sortedByDescending { it.year ?: 0 }
-                                    }
-                                    SearchSortOption.A_TO_Z -> {
-                                        list.sortedBy { it.title.lowercase() }
-                                    }
-                                }
-                            }
-
-                            val listAlpha by animateFloatAsState(
-                                targetValue = if (isRefining) 0.72f else 1f,
-                                animationSpec = if (reduceMotion) tween(0) else tween(140),
-                                label = "resultsListDimming"
-                            )
-
-                            LazyColumn(
-                                state = resultsListState,
-                                contentPadding = PaddingValues(bottom = listBottomClearance, top = 8.dp),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = listAlpha }
-                            ) {
-                                val editedDraft = query.trim()
-                                if (editedDraft.isNotEmpty() && !editedDraft.equals(activeQuery.trim(), ignoreCase = true)) {
-                                    item(key = "results_submit_search_row") {
-                                        SearchSubmitActionRow(
-                                            queryText = editedDraft,
-                                            hazeState = searchHazeState,
-                                            onClick = {
-                                                keyboardController?.hide()
-                                                focusManager.clearFocus()
-                                                viewModel.submitImmediateSearch(query)
-                                            },
-                                            modifier = Modifier.padding(top = Dimens.spacing4, bottom = Dimens.spacing8)
-                                        )
-                                    }
-                                }
-
-                                // 1. Query Headline & Count / Sort Bar
-                                item(key = "query_headline_section") {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .graphicsLayer {
-                                                alpha = resultsHeadlineAnim.value
-                                                translationY = (1f - resultsHeadlineAnim.value) * 12.dp.toPx()
-                                            }
-                                            .padding(top = 10.dp, bottom = 12.dp)
-                                    ) {
-                                        // Large Searched Query Headline
-                                        Text(
-                                            text = activeQuery.ifBlank { "Search" },
-                                            style = SearchTokens.QueryHeadline,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-
-                                        Spacer(modifier = Modifier.height(8.dp))
-
-                                        // Count on left, Sort Dropdown on right
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            val countText = when (uiState) {
-                                                is SearchUiState.Searching -> "Searching…"
-                                                is SearchUiState.Results -> if (isRefining) "Searching…" else "${filteredResults.size} result${if (filteredResults.size != 1) "s" else ""}"
-                                                is SearchUiState.Empty -> "0 results"
-                                                is SearchUiState.Error -> "Error"
-                                                else -> ""
-                                            }
-
-                                            AnimatedContent(
-                                                targetState = countText,
-                                                transitionSpec = {
-                                                    if (reduceMotion) {
-                                                        fadeIn(snap()) togetherWith fadeOut(snap())
-                                                    } else {
-                                                        (slideInVertically { height -> height / 2 } + fadeIn(tween(140))) togetherWith
-                                                        (slideOutVertically { height -> -height / 2 } + fadeOut(tween(110)))
-                                                    }
-                                                },
-                                                modifier = Modifier
-                                                    .weight(1f, fill = false)
-                                                    .semantics { liveRegion = LiveRegionMode.Polite },
-                                                label = "resultCountTransition"
-                                            ) { targetCount ->
-                                                Text(
-                                                    text = targetCount,
-                                                    style = AppTypography.bodySmall.copy(color = SearchTokens.TextMuted).tabularNumbers(),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-
-                                            // Unified glass Sort dropdown with 48dp touch floor
-                                            Box(
-                                                modifier = Modifier.height(Dimens.minTouchTarget),
-                                                contentAlignment = Alignment.Center
+                                            LazyRow(
+                                                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
+                                                modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                var isSortPopupRendered by remember { mutableStateOf(false) }
-                                                val sortPopupAnim = remember { Animatable(0f) }
-
-                                                val sortChevronAngle by animateFloatAsState(
-                                                    targetValue = if (openDropdown == "sort") 180f else 0f,
-                                                    animationSpec = if (reduceMotion) snap() else EuthopiarMotionTokens.SpringSnappy,
-                                                    label = "sortChevronAngle"
-                                                )
-
-                                                LaunchedEffect(openDropdown == "sort") {
-                                                    if (openDropdown == "sort") {
-                                                        isSortPopupRendered = true
-                                                        if (reduceMotion) {
-                                                            sortPopupAnim.snapTo(1f)
-                                                        } else {
-                                                            sortPopupAnim.animateTo(1f, EuthopiarMotionTokens.SpringDialogScale)
-                                                        }
-                                                    } else if (isSortPopupRendered) {
-                                                        if (reduceMotion) {
-                                                            sortPopupAnim.snapTo(0f)
-                                                            isSortPopupRendered = false
-                                                        } else {
-                                                            sortPopupAnim.animateTo(0f, tween(Motion.DurationPopoverExit, easing = Motion.EaseOutQuint))
-                                                            isSortPopupRendered = false
-                                                        }
-                                                    }
-                                                }
-
-                                                var sortTriggerBounds by remember { mutableStateOf<Rect?>(null) }
-
-                                                Box(
-                                                    modifier = Modifier
-                                                        .width(128.dp)
-                                                        .height(Dimens.chipHeight)
-                                                        .onGloballyPositioned { sortTriggerBounds = it.boundsInRoot() }
-                                                        .searchGlassSurface(
-                                                            shape = ShapeM,
-                                                            hazeState = searchHazeState,
-                                                            isActive = openDropdown == "sort"
-                                                        )
-                                                        .tvFocusable(shape = ShapeM)
-                                                        .pressable(
-                                                            role = Role.DropdownList,
-                                                            onClickLabel = "Sort by ${selectedSort.displayName}",
-                                                            onClick = {
-                                                                openDropdown = if (openDropdown == "sort") null else "sort"
-                                                            }
-                                                        )
-                                                        .padding(horizontal = Dimens.spacing12),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.SpaceBetween
-                                                    ) {
-                                                        Text(
-                                                            text = selectedSort.displayName,
-                                                            style = AppTypography.bodySmall.copy(
-                                                                fontWeight = FontWeight.Normal,
-                                                                color = TextPrimary
-                                                            ),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                            modifier = Modifier.weight(1f, fill = false)
-                                                        )
-
-                                                        Spacer(modifier = Modifier.width(Dimens.spacing4))
-
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.KeyboardArrowDown,
-                                                            contentDescription = null,
-                                                            tint = SearchTokens.TextMuted,
-                                                            modifier = Modifier
-                                                                .size(Dimens.iconS)
-                                                                .graphicsLayer { rotationZ = sortChevronAngle }
-                                                        )
-                                                    }
-                                                }
-
-                                                if (isSortPopupRendered) {
-                                                    val density = LocalDensity.current
-                                                    val sortScale = EuthopiarMotionTokens.PopoverInitialScale + ((1f - EuthopiarMotionTokens.PopoverInitialScale) * sortPopupAnim.value)
-                                                    val sortAlpha = sortPopupAnim.value
-                                                    val sortOffsetY = (1f - sortPopupAnim.value) * (-6f) * density.density
-
-                                                    AnchoredInWindowGlassPopup(
-                                                        overlayKey = "search_sort_dropdown",
-                                                        visible = true,
-                                                        triggerBoundsInRoot = sortTriggerBounds,
-                                                        alignment = Alignment.TopEnd,
-                                                        verticalOffsetPx = with(density) { Dimens.minTouchTarget.roundToPx() },
-                                                        onDismissRequest = { openDropdown = null }
-                                                    ) { inWindowHaze ->
-                                                        val isAmoled = LocalAmoledMode.current
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .width(152.dp)
-                                                                .graphicsLayer {
-                                                                    scaleX = sortScale
-                                                                    scaleY = sortScale
-                                                                    alpha = sortAlpha
-                                                                    translationY = sortOffsetY
-                                                                    transformOrigin = TransformOrigin(1f, 0f)
-                                                                }
-                                                                .euthopiarGlassCard(
-                                                                    shape = ShapeCard,
-                                                                    hazeState = inWindowHaze,
-                                                                    isAmoled = isAmoled,
-                                                                    useSpecularBrush = true
-                                                                )
-                                                                .padding(vertical = Dimens.spacing4)
-                                                        ) {
-                                                            Column {
-                                                                SearchSortOption.entries.forEachIndexed { idx, opt ->
-                                                                    val isPicked = opt == selectedSort
-                                                                    Row(
-                                                                        modifier = Modifier
-                                                                            .fillMaxWidth()
-                                                                            .heightIn(min = Dimens.minTouchTarget)
-                                                                            .tvFocusable(shape = ShapeS)
-                                                                            .pressable(
-                                                                                role = Role.RadioButton,
-                                                                                onClickLabel = "Sort by ${opt.displayName}",
-                                                                                onClick = {
-                                                                                    viewModel.setSort(opt)
-                                                                                    openDropdown = null
-                                                                                }
-                                                                            )
-                                                                            .padding(horizontal = Dimens.spacing12),
-                                                                        verticalAlignment = Alignment.CenterVertically,
-                                                                        horizontalArrangement = Arrangement.SpaceBetween
-                                                                    ) {
-                                                                        Text(
-                                                                            text = opt.displayName,
-                                                                            style = AppTypography.bodySmall.copy(
-                                                                                fontSize = 13.sp,
-                                                                                fontWeight = if (isPicked) FontWeight.Medium else FontWeight.Normal,
-                                                                                color = if (isPicked) TextPrimary else SearchTokens.TextMuted
-                                                                            ),
-                                                                            maxLines = 1,
-                                                                            overflow = TextOverflow.Ellipsis,
-                                                                            modifier = Modifier.weight(1f, fill = false)
-                                                                        )
-                                                                        if (isPicked) {
-                                                                            Spacer(modifier = Modifier.width(Dimens.spacing8))
-                                                                            Icon(
-                                                                                imageVector = Icons.Outlined.Check,
-                                                                                contentDescription = "Selected",
-                                                                                tint = TextPrimary,
-                                                                                modifier = Modifier.size(Dimens.iconS)
-                                                                            )
-                                                                        }
-                                                                    }
-
-                                                                    if (idx < SearchSortOption.entries.lastIndex) {
-                                                                        SearchHairlineDivider(
-                                                                            modifier = Modifier.padding(horizontal = Dimens.spacing12)
-                                                                        )
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Spacer(modifier = Modifier.height(Dimens.spacing8))
-                                        SearchHairlineDivider()
-                                    }
-                                }
-
-                                // 2. Body States (Loading, Results, No Results, Error)
-                                when (uiState) {
-                                    is SearchUiState.Searching -> {
-                                        items(6) { index ->
-                                            ResultSkeletonRow(isFirst = index == 0)
-                                        }
-                                    }
-
-                                    is SearchUiState.Empty -> {
-                                        item(key = "no_results_card") {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = Dimens.spacing24),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                Text(
-                                                    text = "No results for \"$activeQuery\"",
-                                                    style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Medium, color = TextPrimary),
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-
-                                                Spacer(modifier = Modifier.height(Dimens.spacing8))
-
-                                                Text(
-                                                    text = "Check the spelling or try fewer filters.",
-                                                    style = AppTypography.bodyMedium.copy(fontSize = 13.sp, color = SearchTokens.TextMuted)
-                                                )
-
-                                                val hasActiveFilter = selectedType != null || !selectedGenre.isNullOrBlank() || !selectedYear.isNullOrBlank()
-                                                if (hasActiveFilter) {
-                                                    Spacer(modifier = Modifier.height(Dimens.spacing16))
+                                                items(recentSearches.take(8), key = { "recent_$it" }) { recent ->
                                                     Box(
                                                         modifier = Modifier
-                                                            .heightIn(min = Dimens.minTouchTarget)
-                                                            .searchGlassSurface(
-                                                                shape = ShapeM,
-                                                                hazeState = searchHazeState
-                                                            )
-                                                            .tvFocusable(shape = ShapeM)
+                                                            .height(34.dp)
+                                                            .clip(RoundedCornerShape(999.dp))
+                                                            .background(ObsidianField)
+                                                            .border(Dimens.HairlineWidth, ObsidianHairline, RoundedCornerShape(999.dp))
+                                                            .tvFocusable(shape = RoundedCornerShape(999.dp))
                                                             .pressable(
                                                                 role = Role.Button,
-                                                                onClickLabel = "Clear filters",
-                                                                onClick = { viewModel.clearFilters() }
+                                                                onClickLabel = "Search $recent",
+                                                                onClick = {
+                                                                    keyboardController?.hide()
+                                                                    focusManager.clearFocus()
+                                                                    if (isPluginSearchEnabled) {
+                                                                        viewModel.currentQuery.value = recent
+                                                                        textFieldValue = TextFieldValue(recent, TextRange(recent.length))
+                                                                        viewModel.commitSearch(recent)
+                                                                        pluginSearchNonce += 1
+                                                                    } else {
+                                                                        viewModel.submitImmediateSearch(recent)
+                                                                    }
+                                                                }
                                                             )
-                                                            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+                                                            .padding(horizontal = Dimens.spacing12),
                                                         contentAlignment = Alignment.Center
                                                     ) {
                                                         Text(
-                                                            text = "Clear filters",
-                                                            style = AppTypography.labelLarge.copy(fontSize = 13.sp, color = TextPrimary)
+                                                            text = recent,
+                                                            style = AppTypography.bodySmall.copy(
+                                                                fontSize = 12.5.sp,
+                                                                color = TextPrimary.copy(alpha = 0.88f)
+                                                            ),
+                                                            maxLines = 1,
+                                                            softWrap = false
                                                         )
                                                     }
                                                 }
-
-                                                // Trending suggestions below
-                                                if (cachedTrending.isNotEmpty()) {
-                                                    Spacer(modifier = Modifier.height(Dimens.spacing32))
-                                                    Text(
-                                                        text = "Trending today",
-                                                        style = SearchTokens.SectionLabel,
-                                                        modifier = Modifier.align(Alignment.Start)
-                                                    )
-                                                    Spacer(modifier = Modifier.height(Dimens.spacing8))
-                                                    SearchHairlineDivider()
-                                                }
                                             }
                                         }
+                                    }
+                                }
 
-                                        if (cachedTrending.isNotEmpty()) {
-                                            itemsIndexed(
-                                                items = cachedTrending.take(6),
-                                                key = { _, item -> "empty_trending_${item.id}_${item.provider ?: "p"}" }
-                                            ) { index, item ->
-                                                TrendingRankedRow(
-                                                    rank = index + 1,
-                                                    item = item,
-                                                    onClick = { onMediaClick(item) },
-                                                    modifier = Modifier.animateItem()
-                                                )
+                                // Browse Genres header
+                                item(span = { GridItemSpan(2) }, key = "genres_header") {
+                                    Text(
+                                        text = "BROWSE GENRES",
+                                        style = AppTypography.bodySmall.copy(
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            letterSpacing = 0.9.sp,
+                                            color = Color.White.copy(alpha = 0.45f)
+                                        ),
+                                        modifier = Modifier.padding(top = Dimens.spacing4)
+                                    )
+                                }
+
+                                // 2-column Flicko-inspired Genre Tiles
+                                itemsIndexed(
+                                    items = DefaultSearchGenreTiles,
+                                    key = { _, tile -> "genre_${tile.id}" }
+                                ) { index, tile ->
+                                    GenreTileCard(
+                                        tile = tile,
+                                        onClick = {
+                                            keyboardController?.hide()
+                                            focusManager.clearFocus()
+                                            viewModel.clearFilters()
+                                            if (isPluginSearchEnabled) {
+                                                viewModel.currentQuery.value = tile.query
+                                                textFieldValue = TextFieldValue(tile.query, TextRange(tile.query.length))
+                                                viewModel.commitSearch(tile.query)
+                                                pluginSearchNonce += 1
+                                            } else {
+                                                viewModel.submitImmediateSearch(tile.query)
+                                            }
+                                        },
+                                        modifier = Modifier.gpuStaggeredEntrance(
+                                            key = "genre_${tile.id}",
+                                            index = index,
+                                            revealedKeys = revealedKeys,
+                                            translateY = 8.dp
+                                        )
+                                    )
+                                }
+                            }
+                        } else {
+                            // Live typed / submitted / plugin results view
+                            val statusText = when {
+                                showLoadingSpinner -> "Searching…"
+                                isPluginSearchEnabled && pluginError != null -> "Error"
+                                !isPluginSearchEnabled && isResultsActive && uiState is SearchUiState.Error -> "Error"
+                                displayedResults.isEmpty() && ((isPluginSearchEnabled && latestCompletedPluginQuery == trimmedQuery) ||
+                                    (!isPluginSearchEnabled && (uiState is SearchUiState.Empty || uiState is SearchUiState.Results))) -> "0 results"
+                                displayedResults.isNotEmpty() -> "${displayedResults.size} result${if (displayedResults.size != 1) "s" else ""}"
+                                else -> ""
+                            }
+
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (statusText.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = Dimens.spacing8, bottom = Dimens.spacing8),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = if (isPluginSearchEnabled) "Plugin results" else if (isResultsActive && activeGlobalQuery.isNotBlank()) "\"$activeGlobalQuery\"" else "Live results",
+                                            style = AppTypography.bodySmall.copy(
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = Color.White.copy(alpha = 0.72f)
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        Spacer(modifier = Modifier.width(Dimens.spacing8))
+                                        Text(
+                                            text = statusText,
+                                            style = AppTypography.bodySmall.copy(
+                                                fontSize = 12.sp,
+                                                color = Color.White.copy(alpha = 0.48f)
+                                            ).tabularNumbers(),
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                        )
+                                    }
+                                }
+
+                                when {
+                                    showLoadingSpinner -> {
+                                        // Crisp 3-column 2:3 poster skeleton grid
+                                        LazyVerticalGrid(
+                                            columns = GridCells.Fixed(gridColumns),
+                                            contentPadding = PaddingValues(top = Dimens.spacing4, bottom = listBottomClearance),
+                                            horizontalArrangement = Arrangement.spacedBy(Dimens.posterGap),
+                                            verticalArrangement = Arrangement.spacedBy(Dimens.spacing12),
+                                            userScrollEnabled = false,
+                                            modifier = Modifier.fillMaxSize()
+                                        ) {
+                                            items(gridColumns * 3) {
+                                                Column {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .aspectRatio(2f / 3f)
+                                                            .clip(ShapeM)
+                                                            .background(SkeletonBase)
+                                                            .border(Dimens.HairlineWidth, ObsidianHairline, ShapeM)
+                                                    )
+                                                    Spacer(modifier = Modifier.height(Dimens.spacing8))
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth(0.76f)
+                                                            .height(11.dp)
+                                                            .clip(RoundedCornerShape(4.dp))
+                                                            .background(SkeletonBase)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
 
-                                    is SearchUiState.Error -> {
-                                        val errState = uiState as SearchUiState.Error
-                                        val errLabel = when (errState.error) {
+                                    (isPluginSearchEnabled && pluginError != null) ||
+                                        (!isPluginSearchEnabled && isResultsActive && uiState is SearchUiState.Error) -> {
+                                        val err = if (isPluginSearchEnabled) {
+                                            pluginError ?: UserError.Unknown
+                                        } else {
+                                            (uiState as SearchUiState.Error).error
+                                        }
+                                        val errLabel = when (err) {
                                             UserError.Offline -> "You appear to be offline"
                                             UserError.Timeout -> "Search timed out"
                                             UserError.NoSources -> "No enabled search providers"
                                             else -> "Couldn't load results"
                                         }
-                                        item(key = "error_card") {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = Dimens.spacing48),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(bottom = listBottomClearance),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                 Text(
                                                     text = errLabel,
-                                                    style = AppTypography.titleMedium.copy(fontWeight = FontWeight.Medium, color = TextPrimary)
+                                                    style = AppTypography.titleMedium.copy(
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = TextPrimary
+                                                    )
                                                 )
-
                                                 Spacer(modifier = Modifier.height(Dimens.spacing16))
-
-                                                Box(
-                                                    modifier = Modifier
-                                                        .heightIn(min = Dimens.minTouchTarget)
-                                                        .searchGlassSurface(
-                                                            shape = ShapeM,
-                                                            hazeState = searchHazeState
-                                                        )
-                                                        .tvFocusable(shape = ShapeM)
-                                                        .pressable(
-                                                            role = Role.Button,
-                                                            onClickLabel = "Try again",
-                                                            onClick = { viewModel.retrySearch() }
-                                                        )
-                                                        .padding(horizontal = Dimens.spacing20, vertical = Dimens.spacing12),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        text = "Try again",
-                                                        style = AppTypography.labelLarge.copy(fontSize = 13.sp, color = TextPrimary)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    is SearchUiState.Results -> {
-                                        if (filteredResults.isEmpty()) {
-                                            item(key = "no_filtered_results") {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(vertical = Dimens.spacing32),
-                                                    horizontalAlignment = Alignment.CenterHorizontally
-                                                ) {
-                                                    Text(
-                                                        text = if (activeQuery.isBlank()) "Type to search" else "No matching results",
-                                                        style = AppTypography.titleSmall.copy(fontWeight = FontWeight.Medium, fontSize = 17.sp, color = TextPrimary)
-                                                    )
-                                                    Spacer(modifier = Modifier.height(Dimens.spacing8))
-                                                    Text(
-                                                        text = if (activeQuery.isBlank()) "Enter a title or keyword above." else "Try clearing or relaxing your filters.",
-                                                        style = AppTypography.bodyMedium.copy(fontSize = 13.sp, color = SearchTokens.TextMuted)
-                                                    )
-
-                                                    val hasActiveFilter = selectedType != null || !selectedGenre.isNullOrBlank() || !selectedYear.isNullOrBlank()
-                                                    if (hasActiveFilter && activeQuery.isNotBlank()) {
-                                                        Spacer(modifier = Modifier.height(Dimens.spacing16))
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .heightIn(min = Dimens.minTouchTarget)
-                                                                .searchGlassSurface(
-                                                                    shape = ShapeM,
-                                                                    hazeState = searchHazeState
-                                                                )
-                                                                .tvFocusable(shape = ShapeM)
-                                                                .pressable(
-                                                                    role = Role.Button,
-                                                                    onClickLabel = "Clear filters",
-                                                                    onClick = { viewModel.clearFilters() }
-                                                                )
-                                                                .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
-                                                            contentAlignment = Alignment.Center
-                                                        ) {
-                                                            Text(
-                                                                text = "Clear filters",
-                                                                style = AppTypography.labelLarge.copy(fontSize = 13.sp, color = TextPrimary)
-                                                            )
+                                                SearchActionPill(
+                                                    label = "Try again",
+                                                    onClick = {
+                                                        if (isPluginSearchEnabled) {
+                                                            pluginSearchNonce += 1
+                                                        } else {
+                                                            viewModel.retrySearch()
                                                         }
                                                     }
-
-                                                    if (cachedTrending.isNotEmpty()) {
-                                                        Spacer(modifier = Modifier.height(Dimens.spacing32))
-                                                        Text(
-                                                            text = "Trending today",
-                                                            style = SearchTokens.SectionLabel,
-                                                            modifier = Modifier.align(Alignment.Start)
-                                                        )
-                                                        Spacer(modifier = Modifier.height(Dimens.spacing8))
-                                                        SearchHairlineDivider()
-                                                    }
-                                                }
+                                                )
                                             }
+                                        }
+                                    }
 
-                                            if (cachedTrending.isNotEmpty()) {
-                                                itemsIndexed(
-                                                    items = cachedTrending.take(6),
-                                                    key = { _, item -> "empty_filtered_trending_${item.type.name}_${item.provider ?: "p"}_${item.id}" }
-                                                ) { index, item ->
-                                                    TrendingRankedRow(
-                                                        rank = index + 1,
-                                                        item = item,
-                                                        onClick = { onMediaClick(item) },
-                                                        modifier = Modifier.animateItem()
-                                                    )
-                                                }
-                                            }
-                                        } else {
-                                            itemsIndexed(
-                                                items = filteredResults,
-                                                key = { _, item -> "${item.type.name}_${item.provider ?: "item"}_${item.id}" }
-                                            ) { index, item ->
-                                                val isInitialBatch = remember(activeQuery) {
-                                                    !resultsListState.isScrollInProgress && resultsListState.firstVisibleItemIndex == 0 && index < 5
-                                                }
-                                                val rowAnim = remember(item.id, activeQuery) { Animatable(if (reduceMotion || !isInitialBatch) 1f else 0f) }
-                                                LaunchedEffect(item.id, activeQuery) {
-                                                    if (!reduceMotion && isInitialBatch) {
-                                                        val staggerDelay = index * Motion.DurationStaggerStep
-                                                        delay(staggerDelay.toLong())
-                                                        rowAnim.animateTo(1f, animationSpec = EuthopiarMotionTokens.SpringSheet)
+                                    displayedResults.isEmpty() -> {
+                                        val isNoPluginConfigured = isPluginSearchEnabled &&
+                                            (activePlugin.name.isBlank() || activePlugin.name == "No Provider")
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(bottom = listBottomClearance),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                modifier = Modifier.padding(horizontal = Dimens.spacing24)
+                                            ) {
+                                                Text(
+                                                    text = if (isNoPluginConfigured) {
+                                                        "No active plugin selected"
                                                     } else {
-                                                        rowAnim.snapTo(1f)
-                                                    }
-                                                }
-                                                val rowModifier = Modifier
-                                                    .animateItem()
-                                                    .graphicsLayer {
-                                                        alpha = rowAnim.value
-                                                        translationY = (1f - rowAnim.value) * 8.dp.toPx()
-                                                    }
-
-                                                if (index == 0) {
-                                                    // 1. Best match row (larger layout)
-                                                    BestMatchResultRow(
-                                                        item = item,
-                                                        onPlay = {
-                                                            if (onPlayMedia != null) {
-                                                                onPlayMedia(item)
-                                                            } else {
-                                                                onMediaClick(item)
-                                                            }
-                                                        },
-                                                        onClick = {
-                                                            viewModel.commitSearch(activeQuery)
-                                                            onMediaClick(item)
-                                                        },
-                                                        modifier = rowModifier
+                                                        "No results for \"$trimmedQuery\""
+                                                    },
+                                                    style = AppTypography.titleMedium.copy(
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = TextPrimary
+                                                    ),
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Spacer(modifier = Modifier.height(Dimens.spacing8))
+                                                Text(
+                                                    text = if (isNoPluginConfigured) {
+                                                        "Install or enable a plugin to search directly."
+                                                    } else if (isPluginSearchEnabled) {
+                                                        "Try toggling Search Plugins off for global results."
+                                                    } else {
+                                                        "Check the spelling or try a different keyword."
+                                                    },
+                                                    style = AppTypography.bodySmall.copy(
+                                                        fontSize = 13.sp,
+                                                        color = Color.White.copy(alpha = 0.56f)
                                                     )
-                                                } else {
-                                                    // 2. Compact Result Row
-                                                    CompactResultRow(
-                                                        item = item,
-                                                        onClick = {
-                                                            viewModel.commitSearch(activeQuery)
-                                                            onMediaClick(item)
-                                                        },
-                                                        modifier = rowModifier
+                                                )
+                                                if (isNoPluginConfigured && onNavigateToPluginManager != null) {
+                                                    Spacer(modifier = Modifier.height(Dimens.spacing16))
+                                                    SearchActionPill(
+                                                        label = "Manage Plugins",
+                                                        onClick = onNavigateToPluginManager
                                                     )
                                                 }
                                             }
                                         }
                                     }
 
-                                    else -> {}
+                                    else -> {
+                                        LazyVerticalGrid(
+                                            state = resultsGridState,
+                                            columns = GridCells.Fixed(gridColumns),
+                                            contentPadding = PaddingValues(
+                                                top = Dimens.spacing4,
+                                                bottom = listBottomClearance
+                                            ),
+                                            horizontalArrangement = Arrangement.spacedBy(Dimens.posterGap),
+                                            verticalArrangement = Arrangement.spacedBy(Dimens.spacing12),
+                                            modifier = Modifier.fillMaxSize()
+                                        ) {
+                                            itemsIndexed(
+                                                items = displayedResults,
+                                                key = { _, item -> "${item.type.name}_${item.provider ?: "item"}_${item.id}" }
+                                            ) { index, item ->
+                                                val itemKey = "${item.type.name}_${item.provider ?: "item"}_${item.id}"
+                                                PosterCard(
+                                                    id = item.id,
+                                                    posterUrl = item.posterUrl ?: item.backdropUrl,
+                                                    title = item.title,
+                                                    rating = item.rating,
+                                                    year = item.year,
+                                                    type = when (item.type) {
+                                                        MediaType.MOVIE -> "Movie"
+                                                        MediaType.TV_SERIES -> "Series"
+                                                        MediaType.ANIME -> "Anime"
+                                                        MediaType.LIVE_TV -> "Live TV"
+                                                    },
+                                                    releaseStatus = item.releaseStatus,
+                                                    onClick = {
+                                                        keyboardController?.hide()
+                                                        focusManager.clearFocus()
+                                                        viewModel.commitSearch(activeGlobalQuery.ifBlank { item.title })
+                                                        onMediaClick(item)
+                                                    },
+                                                    width = Dp.Unspecified,
+                                                    modifier = Modifier
+                                                        .animateItem()
+                                                        .gpuStaggeredEntrance(
+                                                            key = itemKey,
+                                                            index = index,
+                                                            revealedKeys = revealedKeys,
+                                                            translateY = 8.dp
+                                                        )
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1449,7 +1057,6 @@ fun SearchScreen(
                         .padding(bottom = if (navLayout.hasBottomNav) Dimens.bottomClearanceFloating else Dimens.spacing20)
                 )
 
-                // Auto-dismiss toast after 4 seconds
                 LaunchedEffect(toastVisible) {
                     if (toastVisible) {
                         delay(4000)
@@ -1457,71 +1064,64 @@ fun SearchScreen(
                     }
                 }
             }
-        }
-        // Subtle bottom scrim so scrolled results fade cleanly into Android system navigation bar
-        val navScrimHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp
-        val scrimBg = if (LocalAmoledMode.current) Color.Black else Color(0xFF0A0B0F)
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(navScrimHeight)
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0.0f to Color.Transparent,
-                        0.55f to scrimBg.copy(alpha = 0.72f),
-                        1.0f to scrimBg.copy(alpha = 0.96f)
+
+            // Subtle bottom scrim so scrolled posters fade cleanly into Android nav bar
+            val navScrimHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(navScrimHeight)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.55f to baseBg.copy(alpha = 0.72f),
+                            1.0f to baseBg.copy(alpha = 0.96f)
+                        )
                     )
-                )
-        )
-    }
+            )
+        }
     }
 }
 
 @Composable
-private fun SearchSubmitActionRow(
-    queryText: String,
-    hazeState: HazeState,
+private fun CompositionLocalProviderSafe(
+    hazeState: dev.chrisbanes.haze.HazeState,
+    content: @Composable () -> Unit
+) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalLongPressHazeState provides hazeState,
+        content = content
+    )
+}
+
+@Composable
+private fun SearchActionPill(
+    label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Box(
         modifier = modifier
-            .fillMaxWidth()
             .heightIn(min = Dimens.minTouchTarget)
-            .searchGlassSurface(
-                shape = ShapeM,
-                hazeState = hazeState
-            )
-            .tvFocusable(shape = ShapeM)
+            .clip(RoundedCornerShape(999.dp))
+            .background(OpticalWhite)
+            .tvFocusable(shape = RoundedCornerShape(999.dp))
             .pressable(
                 role = Role.Button,
-                onClickLabel = "Search $queryText",
+                onClickLabel = label,
                 onClick = onClick
             )
-            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+            .padding(horizontal = Dimens.spacing20, vertical = Dimens.spacing12),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Search,
-            contentDescription = null,
-            tint = TextPrimary,
-            modifier = Modifier.size(Dimens.iconS)
-        )
         Text(
-            text = "Search \"$queryText\"",
-            style = AppTypography.bodyMedium.copy(
-                fontWeight = FontWeight.Medium,
-                color = TextPrimary
+            text = label,
+            style = AppTypography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = OpticalInk
             ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = "Enter",
-            style = AppTypography.bodySmall.copy(color = SearchTokens.TextMuted),
             maxLines = 1
         )
     }

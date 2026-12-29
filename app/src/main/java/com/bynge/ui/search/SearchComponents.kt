@@ -1225,3 +1225,178 @@ fun SearchGlassToast(
         }
     }
 }
+
+/**
+ * Data model for Flicko-inspired 2-column browse genre tiles on the Search screen.
+ */
+data class SearchGenreTile(
+    val id: String,
+    val label: String,
+    val query: String,
+    val startColor: Color,
+    val endColor: Color,
+    val accentDot: Color
+)
+
+/**
+ * Curated muted Obsidian genre tiles for empty/browse Search state.
+ */
+val DefaultSearchGenreTiles: List<SearchGenreTile> = listOf(
+    SearchGenreTile(
+        id = "action",
+        label = "Action",
+        query = "Action",
+        startColor = Color(0xFF1A1518),
+        endColor = Color(0xFF0E1117),
+        accentDot = Color(0xFFE07A5F)
+    ),
+    SearchGenreTile(
+        id = "scifi",
+        label = "Sci-Fi",
+        query = "Sci-Fi",
+        startColor = Color(0xFF101926),
+        endColor = Color(0xFF0D1017),
+        accentDot = Color(0xFF5FA8D3)
+    ),
+    SearchGenreTile(
+        id = "thriller",
+        label = "Thriller",
+        query = "Thriller",
+        startColor = Color(0xFF18141E),
+        endColor = Color(0xFF0E1016),
+        accentDot = Color(0xFF9B8BB4)
+    ),
+    SearchGenreTile(
+        id = "drama",
+        label = "Drama",
+        query = "Drama",
+        startColor = Color(0xFF191714),
+        endColor = Color(0xFF0E1016),
+        accentDot = Color(0xFFC9A87C)
+    ),
+    SearchGenreTile(
+        id = "comedy",
+        label = "Comedy",
+        query = "Comedy",
+        startColor = Color(0xFF181913),
+        endColor = Color(0xFF0D1015),
+        accentDot = Color(0xFFC8B464)
+    ),
+    SearchGenreTile(
+        id = "horror",
+        label = "Horror",
+        query = "Horror",
+        startColor = Color(0xFF1B1214),
+        endColor = Color(0xFF0C0E13),
+        accentDot = Color(0xFFAD5D63)
+    ),
+    SearchGenreTile(
+        id = "anime",
+        label = "Anime",
+        query = "Anime",
+        startColor = Color(0xFF141824),
+        endColor = Color(0xFF0E1017),
+        accentDot = Color(0xFF7B9FE0)
+    ),
+    SearchGenreTile(
+        id = "documentary",
+        label = "Documentary",
+        query = "Documentary",
+        startColor = Color(0xFF121A18),
+        endColor = Color(0xFF0D1015),
+        accentDot = Color(0xFF6DA696)
+    )
+)
+
+/**
+ * Refined muted dark gradient genre card with hairline border and crisp bold label.
+ */
+@Composable
+fun GenreTileCard(
+    tile: SearchGenreTile,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isAmoled = LocalAmoledMode.current
+    val tileShape = RoundedCornerShape(16.dp)
+    val borderColor = if (isAmoled) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.08f)
+    val brush = remember(tile.id, isAmoled) {
+        if (isAmoled) {
+            Brush.linearGradient(
+                colors = listOf(
+                    tile.startColor.copy(alpha = 0.65f),
+                    Color(0xFF08090C)
+                )
+            )
+        } else {
+            Brush.linearGradient(
+                colors = listOf(
+                    tile.startColor,
+                    tile.endColor
+                )
+            )
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(92.dp)
+            .clip(tileShape)
+            .background(brush, tileShape)
+            .border(Dimens.HairlineWidth, borderColor, tileShape)
+            .tvFocusable(shape = tileShape)
+            .pressable(
+                scaleDown = 0.97f,
+                role = Role.Button,
+                onClickLabel = "Browse ${tile.label}",
+                onClick = onClick
+            )
+            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12)
+    ) {
+        // Subtle atmospheric corner glow
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(44.dp)
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                tile.accentDot.copy(alpha = 0.20f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.85f, size.height * 0.15f),
+                            radius = size.maxDimension * 1.15f
+                        ),
+                        center = Offset(size.width * 0.85f, size.height * 0.15f),
+                        radius = size.maxDimension * 1.15f
+                    )
+                }
+        )
+
+        // Small refined accent dot top-left
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(tile.accentDot.copy(alpha = 0.72f))
+        )
+
+        Text(
+            text = tile.label,
+            style = AppTypography.titleSmall.copy(
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.2).sp,
+                color = TextPrimary
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart)
+        )
+    }
+}
+

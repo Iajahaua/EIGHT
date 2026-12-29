@@ -25,8 +25,14 @@ val InterFontFamily = FontFamily(
     Font(R.font.inter_bold, FontWeight.Bold)
 )
 
-// Poppins .ttf/.woff2 is not yet bundled in res/font; fall back to local Inter without network fonts.
-val DisplayFontFamily = InterFontFamily
+val PoppinsFontFamily = FontFamily(
+    Font(R.font.poppins_regular, FontWeight.Normal),
+    Font(R.font.poppins_medium, FontWeight.Medium),
+    Font(R.font.poppins_semibold, FontWeight.SemiBold),
+    Font(R.font.poppins_bold, FontWeight.Bold)
+)
+
+val DisplayFontFamily = PoppinsFontFamily
 val AppFontFamily = InterFontFamily
 val MonoTechFontFamily = JetBrainsSansFontFamily
 

@@ -283,6 +283,7 @@ async fn perform_single_fetch(
                             }
                             let same_host = next_url.host_str().map(|h| h.to_ascii_lowercase())
                                 == current_url.host_str().map(|h| h.to_ascii_lowercase());
+                            current_headers.retain(|k, _| !k.eq_ignore_ascii_case("host"));
                             if !same_host {
                                 current_headers.retain(|k, _| {
                                     !k.eq_ignore_ascii_case("authorization")
@@ -296,6 +297,10 @@ async fn perform_single_fetch(
                             {
                                 current_method = reqwest::Method::GET;
                                 current_body = None;
+                                current_headers.retain(|k, _| {
+                                    !k.eq_ignore_ascii_case("content-length")
+                                        && !k.eq_ignore_ascii_case("content-type")
+                                });
                             }
                             current_url = next_url;
                             continue;

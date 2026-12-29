@@ -459,7 +459,7 @@ export function VaultScreen({
               <div className="flex items-center gap-2.5">
                 <HardDrive size={18} className="text-[var(--accent-primary)]" />
                 <div>
-                  <div className="text-sm font-semibold text-white">Offline Vault Storage</div>
+                  <div className="text-sm font-semibold text-white">Offline Library Storage</div>
                   <div className="text-xs text-[var(--text-secondary)] tabular-nums">
                     {formatBytes(totalDownloadedBytes)} stored · {completedCount} completed · {activeCount} active
                   </div>
@@ -650,7 +650,7 @@ export function VaultScreen({
             <div className="flex flex-wrap gap-5">
               {filteredSaved.length === 0 ? (
                 <div className="text-sm text-[var(--text-tertiary)]">
-                  Your saved vault is empty. Right-click or open any title to save it.
+                  Your library is empty. Right-click or open any title to save it.
                 </div>
               ) : (
                 filteredSaved.map((w) => {

@@ -138,15 +138,34 @@ impl MpvHandle {
         let dll_path = locate_mpv_dll().ok_or_else(|| {
             "libmpv (mpv-2.dll) not found. Reinstall EIGHT Windows or run fetch-mpv.ps1.".to_string()
         })?;
-        match Self::create_with_vo(&dll_path, "gpu-next", wid, hardware_decode, audio_passthrough, start_position_sec) {
-            Ok(h) => Ok(h),
-            Err(_) => Self::create_with_vo(&dll_path, "gpu", wid, hardware_decode, audio_passthrough, start_position_sec),
+        let backends = [
+            ("gpu-next", "d3d11"),
+            ("gpu", "d3d11"),
+            ("gpu", "auto"),
+            ("gpu", "opengl"),
+        ];
+        let mut last_err = String::new();
+        for (vo_driver, gpu_api) in backends {
+            match Self::create_with_vo(
+                &dll_path,
+                vo_driver,
+                gpu_api,
+                wid,
+                hardware_decode,
+                audio_passthrough,
+                start_position_sec,
+            ) {
+                Ok(h) => return Ok(h),
+                Err(e) => last_err = e,
+            }
         }
+        Err(last_err)
     }
 
     fn create_with_vo(
         dll_path: &PathBuf,
         vo_driver: &str,
+        gpu_api: &str,
         wid: Option<isize>,
         hardware_decode: bool,
         audio_passthrough: bool,
@@ -170,7 +189,7 @@ impl MpvHandle {
             handle.set_option("wid", &hwnd.to_string())?;
         }
         handle.set_option("vo", vo_driver)?;
-        handle.set_option("gpu-api", "d3d11")?;
+        handle.set_option("gpu-api", gpu_api)?;
         handle.set_option("hwdec", if hardware_decode { "auto-safe" } else { "no" })?;
         handle.set_option("keep-open", "yes")?;
         handle.set_option("osc", "no")?;
